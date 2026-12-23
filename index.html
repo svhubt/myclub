@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 
-<meta name="description" content="Quản lý đội bóng, theo dõi đội hình và thống kê trận đấu.">
+<meta name="description" content="Cổng thông tin nội bộ quản lý đội bóng.">
 
 <style>
 :root{
@@ -114,6 +114,7 @@ body{
 
 /* Role visibility */
 body:not(.role-auth) .auth-only{display:none !important}
+body.role-auth .guest-only{display:none !important}
 body:not(.role-edit) .edit-only{display:none !important}
 body:not(.role-admin) .admin-only{display:none !important}
 
@@ -210,6 +211,16 @@ body:not(.role-admin) .admin-only{display:none !important}
 }
 .icon-btn{padding:0;width:38px;justify-content:center;font-size:16px}
 .icon-btn:hover,.hero-btn:hover{background:rgba(255,255,255,.25)}
+
+/* Guest gate card */
+.guest-gate{
+  margin-top:16px;
+  text-align:center;
+  padding:36px 20px;
+}
+.guest-gate .gate-ico{font-size:44px;margin-bottom:10px}
+.guest-gate h2{margin:0 0 8px;font-size:20px}
+.guest-gate p{margin:0 auto 18px;max-width:380px;color:var(--mut);font-size:14.5px}
 
 /* Navigation Tabs */
 .tabs{
@@ -327,7 +338,7 @@ textarea{min-height:120px;resize:vertical}
   border-left:4px solid var(--pitch);
   border-radius:12px;
   padding:10px 12px;
-  margin-bottom:12px;
+  margin:12px 0;
   font-size:13.5px;
   box-shadow:var(--shadow-sm);
   display:flex;
@@ -653,28 +664,36 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
       </div>
     </div>
     <div class="hero-actions">
-      <span id="role-pill" class="role-pill">👁 Chỉ xem</span>
+      <span id="role-pill" class="role-pill">🔒 Nội bộ</span>
       <button type="button" id="theme-btn" class="icon-btn" title="Đổi giao diện Sáng/Tối" aria-label="Đổi giao diện">🌙</button>
       <button type="button" id="auth-btn" class="hero-btn">Đăng nhập</button>
     </div>
   </header>
 
-  <!-- TABS -->
-  <nav class="tabs" role="tablist">
+  <!-- GUEST GATE (CHỈ HIỆN KHI CHƯA ĐĂNG NHẬP) -->
+  <section id="guest-gate" class="card guest-gate guest-only">
+    <div class="gate-ico">🔒</div>
+    <h2>Nội dung nội bộ</h2>
+    <p>Thông tin trận đấu, danh sách cầu thủ và bảng tính phí chỉ hiển thị cho thành viên nội bộ. Vui lòng đăng nhập để tiếp tục.</p>
+    <button type="button" class="btn btn-primary" id="guest-login-btn" style="min-width:170px">Đăng nhập</button>
+  </section>
+
+  <!-- TABS (CHỈ HIỆN SAU KHI ĐĂNG NHẬP) -->
+  <nav class="tabs auth-only" role="tablist">
     <button type="button" class="tab-btn active" data-tab="match">📅 Trận đấu</button>
     <button type="button" class="tab-btn" data-tab="players">👥 Cầu thủ</button>
-    <button type="button" class="tab-btn auth-only" data-tab="fees">💰 Tính phí</button>
+    <button type="button" class="tab-btn" data-tab="fees">💰 Tính phí</button>
     <button type="button" class="tab-btn edit-only" data-tab="admin">⚙️ Quản lý</button>
   </nav>
 
   <!-- STATUS BAR -->
-  <div id="status-bar" class="status-bar" hidden>
+  <div id="status-bar" class="status-bar auth-only" hidden>
     <span id="msg" aria-live="polite"></span>
     <button type="button" id="msg-close" class="btn btn-sm" style="min-height:28px;padding:0 8px;border:0;background:transparent">✕</button>
   </div>
 
-  <!-- TAB 1: TRẬN ĐẤU -->
-  <section id="tab-match" class="tab-panel">
+  <!-- TAB 1: TRẬN ĐẤU (USER NỘI BỘ TRỞ LÊN) -->
+  <section id="tab-match" class="tab-panel auth-only">
     <div class="card">
       <div class="card-title">
         <span>Chọn ngày trận đấu</span>
@@ -706,8 +725,8 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
     </div>
   </section>
 
-  <!-- TAB 2: CẦU THỦ -->
-  <section id="tab-players" class="tab-panel" hidden>
+  <!-- TAB 2: CẦU THỦ (USER NỘI BỘ TRỞ LÊN) -->
+  <section id="tab-players" class="tab-panel auth-only" hidden>
     <div class="kpi-grid">
       <div class="kpi"><div class="kpi-val" id="kpi-total">0</div><div class="kpi-lbl">Tổng cầu thủ</div></div>
       <div class="kpi"><div class="kpi-val accent" id="kpi-on">0</div><div class="kpi-lbl">Có mặt</div></div>
@@ -747,7 +766,7 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
       </div>
 
       <div class="row" style="margin-bottom:10px">
-        <button type="button" class="btn btn-sm" id="sync-players">↻ Tải từ Sheet</button>
+        <button type="button" class="btn btn-sm" id="sync-players">↻ Cập nhật<span class="edit-only"> từ Sheet</span></button>
         <button type="button" class="btn btn-sm edit-only" id="all">Chọn hết</button>
         <button type="button" class="btn btn-sm edit-only" id="none">Bỏ chọn</button>
         <button type="button" class="btn btn-sm btn-primary edit-only" id="push-players">⬆ Đẩy lên Sheet</button>
@@ -759,7 +778,7 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
     <button type="button" class="btn btn-primary btn-block edit-only" id="split">⚡ Chia đội cân bằng & Lưu tab mới</button>
   </section>
 
-  <!-- TAB 3: TÍNH PHÍ (CHỈ HIỆN SAU KHI ĐĂNG NHẬP: admin / editor / viewer) -->
+  <!-- TAB 3: TÍNH PHÍ (USER NỘI BỘ TRỞ LÊN) -->
   <section id="tab-fees" class="tab-panel auth-only" hidden>
     <div class="kpi-grid">
       <div class="kpi"><div class="kpi-val danger" id="fee-due">0đ</div><div class="kpi-lbl">Còn phải đóng</div></div>
@@ -771,13 +790,13 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
     <div class="card">
       <div class="card-title">
         <span id="fee-title">Bảng tính phí</span>
-        <button type="button" class="btn btn-sm btn-primary" id="fee">↻ Cập nhật từ Sheet</button>
+        <button type="button" class="btn btn-sm btn-primary" id="fee">↻ Cập nhật<span class="edit-only"> từ Sheet</span></button>
       </div>
       <p id="fee-note" class="fee-note edit-only" hidden></p>
       <div id="money">
         <div class="empty-state">
           <div class="big-ico">📊</div>
-          Đang chờ đồng bộ dữ liệu tính phí.
+          Đang chờ update thông tin.
         </div>
       </div>
       <div class="edit-only" style="margin-top:12px">
@@ -823,8 +842,8 @@ Huy, Công, 2"></textarea>
 
     <!-- Quản lý 1 user xem chung cho cầu thủ nội bộ (CHỈ ADMIN) -->
     <div class="card admin-only">
-      <div class="card-title">Tài khoản xem chung cho cầu thủ (chỉ xem Tính phí)</div>
-      <p class="card-sub">Hiện tại: <strong id="cur-viewer">Chưa thiết lập</strong>. Tài khoản này chỉ xem được bảng tính phí, không thể chỉnh sửa hay tự đổi mật khẩu.</p>
+      <div class="card-title">Tài khoản xem chung cho cầu thủ (chỉ xem)</div>
+      <p class="card-sub">Hiện tại: <strong id="cur-viewer">Chưa thiết lập</strong>. Tài khoản này xem được trận đấu, danh sách cầu thủ và bảng tính phí, không thể chỉnh sửa hay tự đổi mật khẩu.</p>
       <div class="row">
         <div class="field grow" style="margin-bottom:0">
           <label for="vw-user">Tên đăng nhập</label>
@@ -899,7 +918,7 @@ Huy, Công, 2"></textarea>
 <div id="login-modal" class="modal-backdrop" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <h3 id="login-title">Đăng nhập</h3>
-    <p class="sub">Dành cho cầu thủ nội bộ (xem bảng tính phí), người cập nhật hoặc Admin.</p>
+    <p class="sub">Dành cho thành viên nội bộ (xem trận đấu, cầu thủ, tính phí), người cập nhật hoặc Admin.</p>
     <form id="login-form">
       <div class="field">
         <label for="login-user">Tên đăng nhập</label>
@@ -977,30 +996,9 @@ let currentTeams = null;
 let activeFilter = 'all';
 let API_URL = DEFAULT_API_URL, SHEET_ID = DEFAULT_SHEET_ID;
 let AUTH_TOKEN = '', currentUser = null, currentEditor = null, currentViewer = null;
-let kqResetTimer = null, toastTimer = null;
+let kqResetTimer = null, toastTimer = null, msgTimer = null;
 let lastWarnText = '';
 
-// Load local data
-try {
-  list = JSON.parse(localStorage.getItem(K)) || (JSON.parse(localStorage.getItem('chia-doi-v1')) || []).map(p => ({...p, p: p.p < 2 ? 0 : 1}));
-} catch (e) {}
-try {
-  if (!localStorage.getItem('chia-doi-seed')) {
-    'Tùng,A Châu,Tuấn Hìu,Đức,A Khiêm,Huy Tom,Sáng,Tước,Cường,Liêm,Thực,Nùn,Trang,Hai,Long,Hưng,Ngỗng,Huy B,Tuấn bé,A Trường,An,Vũ,A Hưng'
-      .split(',').forEach(n => { if (!list.some(q => q.n === n)) list.push({n, p:1, t:1, on:true}); });
-    localStorage.setItem(K, JSON.stringify(list));
-    localStorage.setItem('chia-doi-seed', '1');
-  }
-} catch (e) {}
-try {
-  if (!localStorage.getItem('chia-doi-2nhom')) {
-    const chosen = list.some(p => p.t !== 2);
-    list.forEach(p => p.t = chosen ? Math.min(p.t, 2) : 1);
-    localStorage.setItem(K, JSON.stringify(list));
-    localStorage.setItem('chia-doi-2nhom', '1');
-  }
-} catch (e) {}
-try { hist = JSON.parse(localStorage.getItem(HK)) || []; } catch (e) {}
 try {
   const c = JSON.parse(localStorage.getItem(CK) || '{}');
   if (c.apiUrl) API_URL = String(c.apiUrl).trim();
@@ -1012,21 +1010,27 @@ try {
   currentUser = a.user || null;
 } catch (e) {}
 
-// Chỉ nạp cache phí nếu có phiên đăng nhập; khách luôn sạch cache phí
 const isLoggedIn = () => !!(AUTH_TOKEN && currentUser && ['admin', 'editor', 'viewer'].includes(currentUser.role));
 const isViewer = () => !!(isLoggedIn() && currentUser.role === 'viewer');
 const canEdit = () => !!(isLoggedIn() && (currentUser.role === 'admin' || currentUser.role === 'editor'));
 const isAdmin = () => !!(isLoggedIn() && currentUser.role === 'admin');
 
+// Chỉ nạp cache dữ liệu nội bộ khi đã có phiên đăng nhập; khách luôn sạch cache
 if (isLoggedIn()) {
+  try { list = JSON.parse(localStorage.getItem(K)) || []; } catch (e) {}
+  try { hist = JSON.parse(localStorage.getItem(HK)) || []; } catch (e) {}
   try { feeCache = JSON.parse(localStorage.getItem(FK) || 'null'); } catch (e) {}
 } else {
-  try { localStorage.removeItem(FK); } catch (e) {}
+  try {
+    localStorage.removeItem(K);
+    localStorage.removeItem(HK);
+    localStorage.removeItem(FK);
+  } catch (e) {}
 }
 
 // Helpers
-const save = () => { try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} };
-const saveHist = () => { try { localStorage.setItem(HK, JSON.stringify(hist)); } catch (e) {} };
+const save = () => { try { if (isLoggedIn()) localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} };
+const saveHist = () => { try { if (isLoggedIn()) localStorage.setItem(HK, JSON.stringify(hist)); } catch (e) {} };
 const saveFeeCache = () => {
   try {
     if (feeCache && isLoggedIn()) localStorage.setItem(FK, JSON.stringify(feeCache));
@@ -1064,12 +1068,22 @@ function showToast(text, isErr = false) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
 }
-function msg(t, type = '') {
+
+// Mặc định các thông báo thành công ('ok') tự biến mất sau 3 giây; truyền autoHideMs = 0 nếu muốn giữ nguyên
+function msg(t, type = '', autoHideMs = null) {
+  clearTimeout(msgTimer);
   const bar = $('status-bar');
   if (!t) { bar.hidden = true; $('msg').textContent = ''; return; }
   bar.hidden = false;
   bar.className = 'status-bar' + (type === 'err' ? ' is-err' : type === 'ok' ? ' is-ok' : '');
   $('msg').textContent = t;
+  const delay = autoHideMs !== null ? autoHideMs : (type === 'ok' ? 3000 : 0);
+  if (delay > 0) {
+    msgTimer = setTimeout(() => {
+      bar.hidden = true;
+      $('msg').textContent = '';
+    }, delay);
+  }
 }
 $('msg-close').onclick = () => msg('');
 
@@ -1101,7 +1115,7 @@ $('theme-btn').onclick = () => {
 
 /* ===== TABS ===== */
 function switchTab(name) {
-  if (name === 'fees' && !isLoggedIn()) name = 'match';
+  if (!isLoggedIn()) return;
   if (name === 'admin' && !canEdit()) name = 'match';
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.tab-panel').forEach(p => p.hidden = p.id !== 'tab-' + name);
@@ -1146,10 +1160,22 @@ function clearSessionState() {
   currentUser = null;
   currentEditor = null;
   currentViewer = null;
+  list = [];
+  hist = [];
   feeCache = null;
+  currentTeams = null;
+  team = new Map();
+  lastWarnText = '';
   feesLoading = false;
   saveAuth();
-  saveFeeCache();
+  try {
+    localStorage.removeItem(K);
+    localStorage.removeItem(HK);
+    localStorage.removeItem(FK);
+  } catch (e) {}
+  msg('');
+  renderRecentDays();
+  showTeams(null, null, '');
   applyAuthUI();
 }
 
@@ -1216,7 +1242,7 @@ function applyAuthUI() {
     btn.textContent = 'Đăng xuất';
     $('acct-summary').textContent = '—';
   } else {
-    pill.textContent = '👁 Chỉ xem';
+    pill.textContent = '🔒 Nội bộ';
     pill.className = 'role-pill';
     btn.textContent = 'Đăng nhập';
     $('acct-summary').textContent = '—';
@@ -1228,16 +1254,16 @@ function applyAuthUI() {
     if (!$('pay-modal').hidden) closePayModal();
   }
 
-  const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
-  if ((activeTab === 'fees' && !loggedIn) || (activeTab === 'admin' && !editable)) {
-    switchTab('match');
+  if (loggedIn) {
+    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+    if (!activeTab || (activeTab === 'admin' && !editable)) switchTab('match');
   }
 
   renderAdminAccountSummaries();
   syncCfgInputs();
   render();
   renderFeeFromHist();
-  if (currentTeams) showTeams(currentTeams, null, lastWarnText);
+  if (loggedIn && currentTeams) showTeams(currentTeams, null, lastWarnText);
 }
 
 function openLogin(errText = '') {
@@ -1253,8 +1279,9 @@ $('auth-btn').onclick = async () => {
   if (!confirm('Đăng xuất khỏi tài khoản hiện tại?')) return;
   try { await api('logout'); } catch (e) {}
   clearSessionState();
-  showToast('Đã đăng xuất và ẩn bảng tính phí.');
+  showToast('Đã đăng xuất.');
 };
+$('guest-login-btn').onclick = () => openLogin();
 $('login-cancel').onclick = closeLogin;
 $('login-modal').onclick = e => { if (e.target === $('login-modal')) closeLogin(); };
 window.addEventListener('keydown', e => {
@@ -1282,10 +1309,10 @@ $('login-form').onsubmit = async e => {
     saveAuth();
     closeLogin();
     applyAuthUI();
-    if (isViewer()) switchTab('fees');
+    switchTab(isViewer() ? 'fees' : 'match');
     showToast('Xin chào ' + (currentUser.name || currentUser.username) + '!');
-    refreshFeesSilent();
     if (isAdmin()) refreshAdminAccounts();
+    await syncAllFromSheet(false);
   } catch (err) {
     $('login-err').textContent = err.message;
     $('login-err').hidden = false;
@@ -1301,11 +1328,10 @@ async function api(action, data = {}) {
   const noSheet = ['ping', 'login', 'me', 'logout', 'changePassword', 'getEditor', 'setEditor', 'getViewer', 'setViewer'];
   if (!noSheet.includes(action) && !SHEET_ID) throw new Error('Chưa có link Google Sheet');
 
-  // getFees chuyển sang POST để token nằm trong body, không lộ trên URL
-  const isGet = ['ping', 'getPlayers', 'getMatch', 'listMatches', 'info'].includes(action);
+  // Chỉ ping dùng GET; toàn bộ API đọc/ghi dữ liệu đều gửi POST kèm token trong body
+  const isGet = (action === 'ping');
   let url = API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=' + encodeURIComponent(action);
-  if (SHEET_ID && !noSheet.includes(action)) url += '&sheetId=' + encodeURIComponent(SHEET_ID);
-  if (action === 'getMatch' && data.day) url += '&day=' + encodeURIComponent(data.day);
+  if (isGet && SHEET_ID && !noSheet.includes(action)) url += '&sheetId=' + encodeURIComponent(SHEET_ID);
 
   const payload = Object.assign({ action, sheetId: SHEET_ID }, data);
   if (AUTH_TOKEN) payload.token = AUTH_TOKEN;
@@ -1373,14 +1399,15 @@ $('test-api').onclick = async () => {
   msg('Đang kiểm tra kết nối…');
   try {
     const ping = await api('ping');
-    if (!SHEET_ID) { msg('Web App OK (v' + (ping.version || '?') + ') — còn thiếu link Sheet.', 'ok'); return; }
+    if (!SHEET_ID) { msg('Web App OK (v' + (ping.version || '?') + ') — còn thiếu link Sheet.', 'ok', 0); return; }
     const info = await api('info');
     msg(
       '✓ OK — "' + (info.title || '') + '" | ' +
       (info.playersCount || 0) + ' cầu thủ | ' +
       (info.matchTabsCount || 0) + '/' + (info.maxMatchTabs || 30) + ' tab trận | ' +
       'Lưu ' + (info.retentionMonths || 6) + 'T | v' + (ping.version || '?'),
-      'ok'
+      'ok',
+      0
     );
   } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
 };
@@ -1444,6 +1471,8 @@ function posBadgeClass(pIdx) { return pIdx === 0 ? 'b-gk' : pIdx === 2 ? 'b-mid'
 function render() {
   const ul = $('list');
   ul.textContent = '';
+  if (!isLoggedIn()) { updateKPIs(); return; }
+
   const q = ($('search')?.value || '').trim().toLowerCase();
   const editable = canEdit();
 
@@ -1576,14 +1605,15 @@ $('exp').onclick = () => {
 };
 
 $('sync-players').onclick = async () => {
-  msg('Đang tải danh sách cầu thủ…');
+  if (!isLoggedIn()) return openLogin();
+  msg('Đang update thông tin…');
   try {
     const j = await api('getPlayers');
-    if (!j.players?.length) { msg('Sheet chưa có cầu thủ (tab Players).'); return; }
+    if (!j.players?.length) { msg('Chưa có danh sách cầu thủ.', 'ok', 3000); return; }
     const was = new Map(list.map(p => [p.n, p.on]));
     list = j.players.map(x => ({ n: x.n, p: pos(x.p), t: x.t > 1 ? 2 : 1, on: was.get(x.n) ?? true }));
     save(); render();
-    msg('✓ Đã tải ' + list.length + ' cầu thủ từ Sheet.', 'ok');
+    msg('✓ Đã update thông tin.', 'ok', 3000);
   } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
 };
 $('push-players').onclick = async () => {
@@ -1681,7 +1711,7 @@ $('split').onclick = async () => {
 
 function renderMatchBanner(result) {
   const b = $('match-banner');
-  if (!result) { b.hidden = true; return; }
+  if (!result || !isLoggedIn()) { b.hidden = true; b.textContent = ''; return; }
   b.hidden = false;
   b.className = 'match-banner' + (result === 'Đỏ thắng' ? ' r' : result === 'Xanh thắng' ? ' b' : ' d');
   const ico = result === 'Đỏ thắng' ? '🔴' : result === 'Xanh thắng' ? '🔵' : '🤝';
@@ -1692,6 +1722,8 @@ function showTeams(teams, pick, warn) {
   const out = $('out');
   out.textContent = '';
   team = new Map();
+  if (!isLoggedIn()) return;
+
   if (!teams || (!teams[0].length && !teams[1].length)) {
     const e = document.createElement('div');
     e.className = 'empty-state';
@@ -1952,7 +1984,7 @@ document.querySelectorAll('[data-kq]').forEach(btn => btn.onclick = async () => 
 function renderRecentDays() {
   const wrap = $('recent-wrap'), box = $('recent-days');
   box.textContent = '';
-  const items = hist.slice(0, 12);
+  const items = isLoggedIn() ? hist.slice(0, 12) : [];
   if (!items.length) { wrap.hidden = true; return; }
   wrap.hidden = false;
   items.forEach(m => {
@@ -1996,14 +2028,15 @@ function applyRows(rows, result, syncCheckboxes) {
 }
 
 async function viewMatchByDay(day, forceSheet = false) {
+  if (!isLoggedIn()) return openLogin();
   if (!day) return;
-  msg('Đang tải đội hình ' + fmtDay(day) + '…');
+  msg('Đang update thông tin…');
   if (!forceSheet) {
     const loc = getLocal(day);
     if (loc?.rows?.length) {
       applyRows(loc.rows, loc.result, false);
       renderRecentDays();
-      msg('');
+      msg('✓ Đã update thông tin.', 'ok', 3000);
       return;
     }
   }
@@ -2011,7 +2044,7 @@ async function viewMatchByDay(day, forceSheet = false) {
     const j = await api('getMatch', { day });
     applyRows(j.rows, j.result, false);
     saveLocalMatch(day, j.result, j.rows);
-    msg('');
+    msg('✓ Đã update thông tin.', 'ok', 3000);
   } catch (e) {
     currentTeams = null;
     renderMatchBanner('');
@@ -2022,7 +2055,7 @@ async function viewMatchByDay(day, forceSheet = false) {
 
 $('view').onclick = () => viewMatchByDay($('day').value, false);
 
-/* ===== FEES (CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP) ===== */
+/* ===== FEES (USER NỘI BỘ TRỞ LÊN) ===== */
 function renderFeeFromHist() {
   const box = $('money');
   const noteEl = $('fee-note');
@@ -2213,8 +2246,8 @@ function renderFeeFromHist() {
 
   if (noteEl) { noteEl.textContent = ''; noteEl.hidden = true; }
   box.innerHTML = feesLoading
-    ? '<div class="empty-state"><div class="big-ico">⏳</div>Đang tải bảng tính phí từ Sheet…</div>'
-    : '<div class="empty-state"><div class="big-ico">📊</div>Chưa tải được dữ liệu. Bấm <strong>Cập nhật từ Sheet</strong>.</div>';
+    ? '<div class="empty-state"><div class="big-ico">⏳</div>Đang update thông tin…</div>'
+    : '<div class="empty-state"><div class="big-ico">📊</div>Chưa tải được dữ liệu. Bấm <strong>Cập nhật</strong>.</div>';
 }
 
 /* ===== PAYMENT MODAL (CHỈ ADMIN & EDITOR) ===== */
@@ -2295,19 +2328,23 @@ $('pay-form').onsubmit = async e => {
 
 /* ===== SYNC ===== */
 async function syncAllFromSheet(silent = false) {
-  if (!API_URL || !SHEET_ID) return;
-  if (!silent) msg('Đang đồng bộ dữ liệu mới nhất từ Google Sheet…');
+  if (!API_URL || !SHEET_ID || !isLoggedIn()) return;
+  if (!silent) msg('Đang update thông tin…');
 
-  const wantFees = isLoggedIn();
-  if (wantFees) { feesLoading = true; renderFeeFromHist(); }
+  feesLoading = true;
+  renderFeeFromHist();
 
-  const calls = [api('getPlayers'), api('listMatches')];
-  if (wantFees) calls.push(api('getFees'));
-  const results = await Promise.allSettled(calls);
-  const rp = results[0], rm = results[1], rf = wantFees ? results[2] : null;
+  const results = await Promise.allSettled([
+    api('getPlayers'),
+    api('listMatches'),
+    api('getFees')
+  ]);
+  const [rp, rm, rf] = results;
   let errCount = 0;
 
-  if (rp.status === 'fulfilled' && rp.value.players?.length) {
+  if (!isLoggedIn()) return;
+
+  if (rp.status === 'fulfilled' && Array.isArray(rp.value.players)) {
     const was = new Map(list.map(p => [p.n, p.on]));
     list = rp.value.players.map(x => ({ n: x.n, p: pos(x.p), t: x.t > 1 ? 2 : 1, on: was.get(x.n) ?? true }));
     save(); render();
@@ -2329,19 +2366,17 @@ async function syncAllFromSheet(silent = false) {
     }
   } else if (rm.status === 'rejected') errCount++;
 
-  if (wantFees) {
-    feesLoading = false;
-    if (rf && rf.status === 'fulfilled' && rf.value?.ok && isLoggedIn()) {
-      feeCache = rf.value;
-      saveFeeCache();
-    } else if (rf && rf.status === 'rejected') errCount++;
-  }
+  feesLoading = false;
+  if (rf.status === 'fulfilled' && rf.value?.ok) {
+    feeCache = rf.value;
+    saveFeeCache();
+  } else if (rf.status === 'rejected') errCount++;
 
   renderFeeFromHist();
 
   if (!silent) {
-    if (errCount === calls.length) msg('Không đồng bộ được với Sheet.', 'err');
-    else msg('✓ Đã đồng bộ dữ liệu mới nhất từ Sheet.', 'ok');
+    if (errCount === results.length) msg('Không update được thông tin.', 'err');
+    else msg('✓ Đã update thông tin.', 'ok', 3000);
   }
 }
 
@@ -2359,10 +2394,12 @@ $('clear-hist').onclick = () => {
 /* ===== INIT ===== */
 (async function init() {
   applyAuthUI();
-  renderRecentDays();
-  if (!currentTeams) showTeams(null, null, '');
+  if (isLoggedIn()) {
+    renderRecentDays();
+    if (!currentTeams) showTeams(null, null, '');
+  }
 
-  // Xác thực lại phiên đăng nhập trước khi đồng bộ để tránh lộ/gọi getFees khi token đã hết hạn
+  // Chỉ xác thực và tải dữ liệu khi đã có phiên đăng nhập
   if (AUTH_TOKEN && API_URL) {
     try {
       const j = await api('me');
@@ -2371,10 +2408,9 @@ $('clear-hist').onclick = () => {
       currentViewer = j.viewer || null;
       saveAuth();
       applyAuthUI();
+      await syncAllFromSheet(false);
     } catch (e) {}
   }
-
-  syncAllFromSheet(true);
 })();
 </script>
 
