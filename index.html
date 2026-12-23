@@ -7,7 +7,7 @@
 
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#15803d">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Chia đội">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -843,7 +843,7 @@ Huy, Công, 2"></textarea>
     <!-- Kết nối Google Sheet (CHỈ ADMIN) -->
     <div class="card admin-only">
       <div class="card-title">⚙️ Kết nối Google Sheet</div>
-      <p class="card-sub">Đã điền sẵn link mặc định. Chỉ cần sửa nếu bạn đổi deployment hoặc chuyển sang file Sheet mới.</p>
+      <p class="card-sub">Chỉ hiển thị cho tài khoản Admin. Chỉ cần sửa nếu bạn đổi deployment hoặc chuyển sang file Sheet mới.</p>
       <div class="field">
         <label for="api-url">1. Link Web App</label>
         <input id="api-url" placeholder="https://script.google.com/macros/s/XXXX/exec">
@@ -856,7 +856,7 @@ Huy, Công, 2"></textarea>
         <button type="button" class="btn btn-primary" id="save-cfg">Lưu cấu hình</button>
         <button type="button" class="btn" id="test-api">Kiểm tra kết nối</button>
       </div>
-      <div id="api-status" class="muted" style="margin-top:10px">Chưa cấu hình</div>
+      <div id="api-status" class="muted" style="margin-top:10px"></div>
       <details>
         <summary>Cấu trúc tab trong file Google Sheet</summary>
         <ol class="setup">
@@ -900,7 +900,6 @@ Huy, Công, 2"></textarea>
 
 <div id="toast" class="toast" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const P = ['Thủ', 'Công', 'Giữa'];
@@ -973,7 +972,7 @@ const saveAuth = () => {
 };
 const safe = v => String(v).replace(/^[=+\-@]+/, '');
 const two = n => String(n).padStart(2, '0');
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + two(d.getMonth()+1) + '-' + two(d.getDate()); };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); };
 const fmtDay = d => {
   const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m ? m[3] + '/' + m[2] + '/' + m[1] : String(d || '');
@@ -1043,16 +1042,51 @@ document.querySelectorAll('.tab-btn').forEach(b => {
   b.onclick = () => switchTab(b.dataset.tab);
 });
 
+/* ===== CONFIG (CHỈ HIỆN & ĐIỀN CHO ADMIN) ===== */
+function updateStatus() {
+  const el = $('api-status');
+  el.textContent = '';
+  if (!isAdmin()) return;
+  if (API_URL && SHEET_ID) {
+    const s = document.createElement('span');
+    s.className = 'ok';
+    s.textContent = '✓ Đã cấu hình';
+    el.append(s, ' — Sheet ID: ' + SHEET_ID.slice(0, 10) + '…');
+  } else if (API_URL) {
+    el.textContent = 'Đã có Web App — còn thiếu link Sheet.';
+  } else {
+    el.textContent = 'Chưa cấu hình — đang dùng dữ liệu local.';
+  }
+}
+function syncCfgInputs() {
+  if (isAdmin()) {
+    $('api-url').value = API_URL;
+    $('sheet-url').value = SHEET_ID
+      ? (SHEET_ID.startsWith('http') ? SHEET_ID : 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit')
+      : '';
+    updateStatus();
+  } else {
+    $('api-url').value = '';
+    $('sheet-url').value = '';
+    $('api-status').textContent = '';
+  }
+}
+
 /* ===== AUTH UI ===== */
 function renderEditorSummary() {
   const el = $('cur-editor');
   if (!el) return;
-  if (currentEditor && currentEditor.username) {
+  if (isAdmin() && currentEditor && currentEditor.username) {
     el.textContent = (currentEditor.name || currentEditor.username) + ' (@' + currentEditor.username + ')';
     if (!$('ed-user').value) $('ed-user').value = currentEditor.username;
     if (!$('ed-name').value) $('ed-name').value = currentEditor.name || '';
   } else {
     el.textContent = 'Chưa thiết lập';
+    if (!isAdmin()) {
+      $('ed-user').value = '';
+      $('ed-name').value = '';
+      $('ed-pass').value = '';
+    }
   }
 }
 function applyAuthUI() {
@@ -1077,10 +1111,13 @@ function applyAuthUI() {
     pill.className = 'role-pill';
     btn.textContent = 'Đăng nhập';
     $('acct-summary').textContent = '—';
+    $('my-old-pw').value = '';
+    $('my-new-pw').value = '';
     const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
     if (activeTab === 'admin') switchTab('match');
   }
   renderEditorSummary();
+  syncCfgInputs();
   render();
   if (currentTeams) showTeams(currentTeams, null, lastWarnText);
 }
@@ -1189,29 +1226,11 @@ async function refreshFeesSilent() {
   } catch (e) {}
 }
 
-/* ===== CONFIG ===== */
-function updateStatus() {
-  const el = $('api-status');
-  el.textContent = '';
-  if (API_URL && SHEET_ID) {
-    const s = document.createElement('span');
-    s.className = 'ok';
-    s.textContent = '✓ Đã cấu hình';
-    el.append(s, ' — Sheet ID: ' + SHEET_ID.slice(0, 10) + '…');
-  } else if (API_URL) {
-    el.textContent = 'Đã có Web App — còn thiếu link Sheet.';
-  } else {
-    el.textContent = 'Chưa cấu hình — đang dùng dữ liệu local.';
-  }
-}
+/* ===== DATE & CONFIG EVENTS ===== */
 $('day').value = today();
 const syncDayLabel = () => { $('day-display').textContent = fmtDay($('day').value); };
 $('day').onchange = syncDayLabel;
 syncDayLabel();
-
-$('api-url').value = API_URL;
-$('sheet-url').value = SHEET_ID ? (SHEET_ID.startsWith('http') ? SHEET_ID : 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit') : '';
-updateStatus();
 
 $('save-cfg').onclick = () => {
   if (!isAdmin()) return;
@@ -1222,6 +1241,7 @@ $('save-cfg').onclick = () => {
   showToast('Đã lưu cấu hình.');
 };
 $('test-api').onclick = async () => {
+  if (!isAdmin()) return;
   msg('Đang kiểm tra kết nối…');
   try {
     const ping = await api('ping');
@@ -1319,4 +1339,841 @@ function render() {
       nm.textContent = p.n;
       main.append(idx, nm);
 
-      const ctrls = document.createElement
+      const ctrls = document.createElement('div');
+      ctrls.className = 'p-controls';
+
+      if (editable) {
+        const ps = document.createElement('select');
+        P.forEach((v, k) => ps.add(new Option(v, k)));
+        ps.value = p.p;
+        ps.onchange = () => { p.p = +ps.value; save(); updateKPIs(); };
+
+        const tl = document.createElement('label');
+        tl.className = 'tier-toggle';
+        const ts = document.createElement('input');
+        ts.type = 'checkbox';
+        ts.checked = p.t === 1;
+        ts.onchange = () => { p.t = ts.checked ? 1 : 2; save(); };
+        tl.append(ts, 'N1');
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'p-del';
+        del.textContent = '✕';
+        del.onclick = () => {
+          if (!del.classList.contains('confirm')) {
+            del.classList.add('confirm');
+            del.textContent = 'Xóa?';
+            setTimeout(() => { del.classList.remove('confirm'); del.textContent = '✕'; }, 3500);
+            return;
+          }
+          list.splice(i, 1); save(); render();
+        };
+        ctrls.append(ps, tl, del);
+      } else {
+        const pb = document.createElement('span');
+        pb.className = 'badge ' + posBadgeClass(p.p);
+        pb.textContent = P[p.p];
+        const tb = document.createElement('span');
+        tb.className = 'badge ' + (p.t === 1 ? 'b-t1' : 'b-t2');
+        tb.textContent = 'Nhóm ' + p.t;
+        ctrls.append(pb, tb);
+      }
+
+      li.append(main, ctrls);
+      ul.append(li);
+    });
+  }
+  updateKPIs();
+}
+
+$('search').oninput = render;
+document.querySelectorAll('#pos-filter .chip').forEach(ch => {
+  ch.onclick = () => {
+    activeFilter = ch.dataset.f;
+    document.querySelectorAll('#pos-filter .chip').forEach(x => x.classList.toggle('active', x === ch));
+    render();
+  };
+});
+
+function put(n, p, t) {
+  n = String(n || '').trim();
+  if (!n) return;
+  const o = { n, p, t, on: true };
+  const i = list.findIndex(q => q.n === n);
+  i < 0 ? list.push(o) : list[i] = o;
+}
+$('add').onclick = () => {
+  if (!canEdit()) return;
+  const n = $('name').value.trim();
+  if (!n) return;
+  put(n, $('pos').selectedIndex, +$('tier').value);
+  $('name').value = ''; save(); render();
+  showToast('Đã thêm ' + n);
+};
+$('name').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('add').click(); } };
+$('all').onclick = () => { if (!canEdit()) return; list.forEach(p => p.on = true); save(); render(); };
+$('none').onclick = () => { if (!canEdit()) return; list.forEach(p => p.on = false); save(); render(); };
+$('imp').onclick = () => {
+  if (!canEdit()) return;
+  let added = 0;
+  $('bulk').value.split('\n').forEach(r => {
+    const [n, v = '', t] = r.split(',').map(s => s.trim());
+    if (!n) return;
+    put(n, pos(v), +t > 1 ? 2 : 1);
+    added++;
+  });
+  save(); render();
+  showToast('Đã thêm/cập nhật ' + added + ' cầu thủ.');
+};
+$('exp').onclick = () => {
+  $('bulk').value = list.map(p => [p.n, P[p.p], p.t].join(', ')).join('\n');
+  showToast('Đã xuất danh sách ra ô văn bản.');
+};
+
+$('sync-players').onclick = async () => {
+  msg('Đang tải danh sách cầu thủ…');
+  try {
+    const j = await api('getPlayers');
+    if (!j.players?.length) { msg('Sheet chưa có cầu thủ (tab Players).'); return; }
+    const was = new Map(list.map(p => [p.n, p.on]));
+    list = j.players.map(x => ({ n: x.n, p: pos(x.p), t: x.t > 1 ? 2 : 1, on: was.get(x.n) ?? true }));
+    save(); render();
+    msg('✓ Đã tải ' + list.length + ' cầu thủ từ Sheet.', 'ok');
+  } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
+};
+$('push-players').onclick = async () => {
+  if (!canEdit()) return openLogin();
+  const btn = $('push-players');
+  btn.disabled = true;
+  msg('Đang đẩy danh sách lên Sheet…');
+  try {
+    const j = await api('savePlayers', { players: list.map(p => ({ n: p.n, p: P[p.p], t: p.t })) });
+    msg('✓ Đã lưu ' + j.count + ' cầu thủ lên Sheet (giữ nguyên cột công nợ).', 'ok');
+    showToast('✓ Đã lưu ' + j.count + ' cầu thủ.');
+  } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
+  finally { btn.disabled = false; }
+};
+
+/* ===== SPLIT ===== */
+function cost(A, B) {
+  const f = (T, g) => T.filter(g).length, str = T => T.reduce((s, p) => s + 4 - p.t, 0);
+  let c = Math.abs(str(A) - str(B)) * 10;
+  P.forEach((_, i) => c += Math.abs(f(A, p => p.p === i) - f(B, p => p.p === i)) * 8);
+  [1, 2, 3].forEach(t => c += Math.abs(f(A, p => p.t === t) - f(B, p => p.t === t)) * 3);
+  [A, B].forEach(T => c += (Math.max(0, 2 - f(T, p => p.p === 0)) + Math.max(0, 1 - f(T, p => p.p === 2))) * 1000);
+  return c;
+}
+function splitTeams(players) {
+  let best = 1e9, found = [];
+  const h = Math.ceil(players.length / 2);
+  for (let r = 0; r < 300; r++) {
+    const s = [...players];
+    for (let i = s.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [s[i], s[j]] = [s[j], s[i]]; }
+    const A = s.slice(0, h), B = s.slice(h);
+    let c = cost(A, B), better = true;
+    while (better) {
+      better = false;
+      for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) {
+        [A[i], B[j]] = [B[j], A[i]];
+        const d = cost(A, B);
+        if (d < c) { c = d; better = true; } else [A[i], B[j]] = [B[j], A[i]];
+      }
+    }
+    if (c < best) { best = c; found = []; }
+    if (c === best) found.push([A, B]);
+  }
+  const pick = found[Math.random() * found.length | 0];
+  return Math.random() < .5 ? pick : [pick[1], pick[0]];
+}
+
+function buildSaveSummaryMsg(prefix, day, data) {
+  let text = prefix + ' ' + fmtDay(day);
+  if (data?.matchTab) text += ' → tab ' + data.matchTab;
+  if (Array.isArray(data?.prunedTabs) && data.prunedTabs.length) {
+    text += ' (đã dọn ' + data.prunedTabs.length + ' tab cũ)';
+  }
+  if (data?.archivedRows > 0 && Array.isArray(data?.archivedMonths) && data.archivedMonths.length) {
+    text += ' • Đã chuyển nợ ' + data.archivedMonths.join(', ') + ' vào Công nợ';
+  }
+  return text;
+}
+
+$('split').onclick = async () => {
+  if (!canEdit()) return openLogin();
+  const here = list.filter(p => p.on);
+  if (here.length < 2) { showToast('Hãy tích ít nhất 2 người.', true); return; }
+  const nt = here.filter(p => p.p === 0).length, ng = here.filter(p => p.p === 2).length;
+  lastWarnText = (nt < 4 || ng < 2)
+    ? 'Lưu ý: chưa đủ 2 thủ/đội & 1 giữa/đội (hiện có ' + nt + ' thủ, ' + ng + ' giữa). Vẫn chia cân nhất có thể.'
+    : '';
+  currentTeams = splitTeams(here);
+  renderMatchBanner('');
+  showTeams(currentTeams, null, lastWarnText);
+  switchTab('match');
+
+  if (!API_URL || !SHEET_ID) {
+    showToast('⚡ Đã chia đội (local).');
+    return;
+  }
+
+  const day = $('day').value || today();
+  const rows = buildRows('');
+  const btn = $('split');
+  btn.disabled = true;
+  msg('Đang lưu đội hình vào tab Trận_' + day + '…');
+  try {
+    const r = await persistMatch(day, '', rows);
+    msg(buildSaveSummaryMsg('✓ Đã chia & lưu đội hình ngày', day, r.data), 'ok');
+    showToast('⚡ Đã chia & lưu tab Trận_' + day);
+  } catch (e) {
+    msg('Đã chia đội trên màn hình nhưng chưa ghi Sheet: ' + e.message, 'err');
+    showToast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+function renderMatchBanner(result) {
+  const b = $('match-banner');
+  if (!result) { b.hidden = true; return; }
+  b.hidden = false;
+  b.className = 'match-banner' + (result === 'Đỏ thắng' ? ' r' : result === 'Xanh thắng' ? ' b' : ' d');
+  const ico = result === 'Đỏ thắng' ? '🔴' : result === 'Xanh thắng' ? '🔵' : '🤝';
+  b.textContent = ico + ' Kết quả ngày ' + fmtDay($('day').value) + ': ' + result;
+}
+
+function showTeams(teams, pick, warn) {
+  const out = $('out');
+  out.textContent = '';
+  team = new Map();
+  if (!teams || (!teams[0].length && !teams[1].length)) {
+    const e = document.createElement('div');
+    e.className = 'empty-state';
+    e.innerHTML = '<div class="big-ico">🏟️</div>Chưa có đội hình được chọn.<br>Chọn ngày hoặc chạm một ngày gần đây ở trên.';
+    out.append(e);
+    return;
+  }
+
+  if (warn) {
+    const w = document.createElement('div');
+    w.className = 'status-bar';
+    w.style.borderLeftColor = 'var(--amber)';
+    w.textContent = warn;
+    out.append(w);
+  }
+
+  const editable = canEdit();
+  if (editable) {
+    const tip = document.createElement('p');
+    tip.className = 'tip-text';
+    tip.textContent = pick
+      ? 'Chạm một cầu thủ ở đội kia để đổi chỗ với ' + pick.p.n + '.'
+      : 'Mẹo: chạm một tên ở mỗi đội để đổi người, sau đó bấm "Lưu / Cập nhật đội hình lên Sheet".';
+    out.append(tip);
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'teams-grid';
+  let copyText = '⚽ Đội hình ngày ' + fmtDay($('day').value) + '\n\n';
+
+  teams.forEach((T, k) => {
+    T.sort((a, b) => [0, 2, 1][a.p] - [0, 2, 1][b.p] || a.t - b.t);
+    T.forEach(p => team.set(p.n, k ? 'Xanh' : 'Đỏ'));
+    const pts = T.reduce((s, p) => s + 4 - p.t, 0);
+    const title = k ? 'Đội Xanh' : 'Đội Đỏ';
+
+    const card = document.createElement('div');
+    card.className = 'team-card' + (k ? ' blue' : '');
+
+    const head = document.createElement('div');
+    head.className = 'team-head';
+    const nm = document.createElement('div');
+    nm.className = 'team-name';
+    const dot = document.createElement('span');
+    dot.className = 'jersey';
+    nm.append(dot, title);
+    const meta = document.createElement('span');
+    meta.className = 'team-meta';
+    meta.textContent = T.length + ' người • ' + pts + 'đ';
+    head.append(nm, meta);
+    card.append(head);
+
+    copyText += title + ' (' + T.length + ' người, ' + pts + ' điểm)\n';
+
+    T.forEach(p => {
+      const row = document.createElement(editable ? 'button' : 'div');
+      if (editable) row.type = 'button';
+      row.className = 'pl-row';
+      if (editable) {
+        row.setAttribute('aria-pressed', !!(pick && pick.p === p));
+        row.onclick = () => {
+          if (!pick || pick.p === p) return showTeams(teams, pick ? null : { p, k }, warn);
+          if (pick.k === k) return showTeams(teams, { p, k }, warn);
+          teams[pick.k][teams[pick.k].indexOf(pick.p)] = p;
+          T[T.indexOf(p)] = pick.p;
+          showTeams(teams, null, warn);
+        };
+      }
+      const left = document.createElement('span');
+      left.className = 'pl-name';
+      left.textContent = p.n;
+      const right = document.createElement('span');
+      right.className = 'pl-badges';
+      const pb = document.createElement('span');
+      pb.className = 'badge ' + posBadgeClass(p.p);
+      pb.textContent = P[p.p];
+      const tb = document.createElement('span');
+      tb.className = 'badge ' + (p.t === 1 ? 'b-t1' : 'b-t2');
+      tb.textContent = 'N' + p.t;
+      right.append(pb, tb);
+      row.append(left, right);
+      card.append(row);
+      copyText += '- ' + p.n + ' (' + P[p.p] + ', N' + p.t + ')\n';
+    });
+    grid.append(card);
+    copyText += '\n';
+  });
+
+  out.append(grid);
+
+  const cBtn = document.createElement('button');
+  cBtn.type = 'button';
+  cBtn.className = 'btn btn-block';
+  cBtn.style.marginTop = '12px';
+  cBtn.textContent = '📋 Sao chép đội hình gửi nhóm';
+  cBtn.onclick = () => navigator.clipboard.writeText(copyText.trim())
+    .then(() => showToast('✓ Đã sao chép đội hình.'), () => { $('bulk').value = copyText.trim(); showToast('Đã xuất ra ô sao lưu.'); });
+  out.append(cBtn);
+}
+
+/* ===== EXCEL / CSV IMPORT (LAZY LOAD SHEETJS) ===== */
+function ensureXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('Không tải được thư viện đọc Excel. Hãy dùng file .csv hoặc mục Nhập nhanh.'));
+    document.head.appendChild(s);
+  });
+}
+
+function parseCsvLine(line, sep) {
+  const out = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (ch === sep && !inQ) {
+      out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function loadRowsToPlayers(rows) {
+  const was = new Map(list.map(p => [p.n, p.on])), next = [];
+  rows.forEach((r, i) => {
+    const n = String(r[0] ?? '').trim().normalize('NFC');
+    if (!n || (i === 0 && /^(tên|họ|stt|name)/i.test(n))) return;
+    const t = +String(r[2] ?? '').replace(/\D/g, '');
+    const o = { n, p: pos(r[1] ?? ''), t: t > 1 ? 2 : 1, on: was.get(n) ?? true };
+    const j = next.findIndex(q => q.n === n);
+    j < 0 ? next.push(o) : next[j] = o;
+  });
+  if (!next.length) throw new Error('File không có cầu thủ hợp lệ');
+  list = next; save(); render();
+  msg('✓ Đã nhập ' + next.length + ' cầu thủ. Bấm "Đẩy lên Sheet" ở tab Cầu thủ để lưu.', 'ok');
+  showToast('Đã nhập ' + next.length + ' cầu thủ.');
+}
+
+function loadExcel(data, type) {
+  if (!window.XLSX) throw new Error('Chưa tải được thư viện đọc Excel');
+  const wb = XLSX.read(data, { type });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+  loadRowsToPlayers(rows);
+}
+
+$('file').onchange = async e => {
+  if (!canEdit()) return;
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    if (/\.csv$/i.test(f.name)) {
+      const txt = (await f.text()).replace(/^\uFEFF/, '');
+      const lines = txt.split(/\r?\n/).filter(Boolean);
+      const sep = (lines[0] || '').includes(';') ? ';' : ',';
+      const rows = lines.map(l => parseCsvLine(l, sep));
+      loadRowsToPlayers(rows);
+    } else {
+      await ensureXLSX();
+      loadExcel(await f.arrayBuffer(), 'array');
+    }
+  } catch (x) { msg('Lỗi: ' + x.message, 'err'); }
+  e.target.value = '';
+};
+
+/* ===== MATCHES ===== */
+function getLocal(day) { return hist.find(h => h.day === day) || null; }
+function saveLocalMatch(day, result, rows) {
+  const dataRows = rows[0]?.[0] === 'Tên' ? rows.slice(1) : rows;
+  const i = hist.findIndex(h => h.day === day);
+  const entry = { day, result: result || '', rows: dataRows.map(r => [...r]), savedAt: Date.now() };
+  if (i >= 0) {
+    if (hist[i].result && result && hist[i].result !== result) return false;
+    if (hist[i].result && !result) entry.result = hist[i].result;
+    hist[i] = entry;
+  } else hist.push(entry);
+  hist.sort((a, b) => b.day.localeCompare(a.day));
+  saveHist(); renderRecentDays();
+  return true;
+}
+
+function buildRows(result = '') {
+  if (currentTeams && (currentTeams[0].length || currentTeams[1].length)) {
+    const res = [];
+    currentTeams[0].forEach(p => res.push([safe(p.n), P[p.p], p.t, 'Đỏ', result]));
+    currentTeams[1].forEach(p => res.push([safe(p.n), P[p.p], p.t, 'Xanh', result]));
+    return res;
+  }
+  const loc = getLocal($('day').value);
+  if (loc?.rows?.length) return loc.rows.map(r => { const x = [...r]; if (result) x[4] = result; return x; });
+  return null;
+}
+
+async function persistMatch(day, result, rows) {
+  if (!API_URL || !SHEET_ID) {
+    saveLocalMatch(day, result, rows);
+    return { local: true, sheet: false, data: null };
+  }
+  const data = await api('saveMatch', { day, result, rows });
+  saveLocalMatch(day, result, rows);
+  return { local: true, sheet: true, data };
+}
+
+$('save-lineup').onclick = async () => {
+  if (!canEdit()) return openLogin();
+  if (!currentTeams) return showToast('Hãy chia đội trước.', true);
+  const day = $('day').value || today();
+  const rows = buildRows('');
+  if (!rows) return showToast('Không có đội hình.', true);
+  const btn = $('save-lineup');
+  btn.disabled = true;
+  msg('Đang lưu đội hình lên Sheet…');
+  try {
+    const r = await persistMatch(day, '', rows);
+    msg(r.sheet ? buildSaveSummaryMsg('✓ Đã lưu đội hình ngày', day, r.data) : '✓ Đã lưu local.', 'ok');
+    showToast('✓ Đã lưu đội hình ' + fmtDay(day));
+  } catch (e) {
+    msg('Chưa lưu được: ' + e.message, 'err');
+    showToast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+function resetKqBtns() {
+  document.querySelectorAll('[data-kq]').forEach(b => b.textContent = b.dataset.kq);
+}
+document.querySelectorAll('[data-kq]').forEach(btn => btn.onclick = async () => {
+  if (!canEdit()) return openLogin();
+  const kq = btn.dataset.kq, day = $('day').value || today();
+  if (btn.textContent === kq) {
+    resetKqBtns();
+    btn.textContent = 'Chốt ' + kq + '?';
+    clearTimeout(kqResetTimer);
+    kqResetTimer = setTimeout(resetKqBtns, 4500);
+    return;
+  }
+  resetKqBtns();
+  const old = getLocal(day);
+  if (old?.result) { msg('Ngày ' + fmtDay(day) + ' đã chốt: ' + old.result, 'err'); return; }
+  const rows = buildRows(kq);
+  if (!rows) { msg('Chưa có đội hình ngày này để chốt.', 'err'); return; }
+  rows.forEach(r => r[4] = kq);
+  const allKq = document.querySelectorAll('[data-kq]');
+  allKq.forEach(b => b.disabled = true);
+  msg('Đang chốt kết quả & cập nhật Tổng phí…');
+  try {
+    const r = await persistMatch(day, kq, rows);
+    renderMatchBanner(kq);
+    if (r.sheet) await refreshFeesSilent();
+    else renderFeeFromHist();
+    msg(r.sheet ? buildSaveSummaryMsg('✓ Đã chốt ' + kq + ' ngày', day, r.data) : '✓ Đã chốt ' + fmtDay(day) + ': ' + kq + ' (local)', 'ok');
+    showToast('✓ Đã chốt: ' + kq);
+  } catch (e) {
+    msg('Chưa chốt được: ' + e.message, 'err');
+    showToast(e.message, true);
+  } finally {
+    allKq.forEach(b => b.disabled = false);
+  }
+});
+
+function renderRecentDays() {
+  const wrap = $('recent-wrap'), box = $('recent-days');
+  box.textContent = '';
+  const items = hist.slice(0, 12);
+  if (!items.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  items.forEach(m => {
+    const ch = document.createElement('button');
+    ch.type = 'button';
+    ch.className = 'chip' + ($('day').value === m.day ? ' active' : '');
+    const dot = document.createElement('span');
+    dot.className = 'chip-dot' + (m.result === 'Đỏ thắng' ? ' r' : m.result === 'Xanh thắng' ? ' b' : m.result === 'Hòa' ? ' d' : '');
+    ch.append(dot, fmtDay(m.day));
+    ch.onclick = () => {
+      $('day').value = m.day;
+      syncDayLabel();
+      applyRows(m.rows, m.result, false);
+      renderRecentDays();
+      msg('');
+    };
+    box.append(ch);
+  });
+}
+
+function applyRows(rows, result, syncCheckboxes) {
+  const teams = [[], []];
+  if (syncCheckboxes && canEdit()) list.forEach(p => p.on = false);
+  rows.forEach(r => {
+    const n = String(r[0] || '').trim().normalize('NFC');
+    if (!n) return;
+    const pObj = { n, p: pos(r[1]), t: +r[2] > 1 ? 2 : 1, on: !!r[3] };
+    if (syncCheckboxes && canEdit()) {
+      let o = list.find(q => q.n === n);
+      if (!o) { o = pObj; list.push(o); }
+      else { o.p = pObj.p; o.t = pObj.t; o.on = pObj.on; }
+    }
+    if (r[3] === 'Đỏ') teams[0].push(pObj);
+    else if (r[3] === 'Xanh') teams[1].push(pObj);
+  });
+  if (syncCheckboxes && canEdit()) { save(); render(); }
+  currentTeams = teams;
+  lastWarnText = '';
+  renderMatchBanner(result || '');
+  showTeams(teams, null, '');
+}
+
+async function viewMatchByDay(day, forceSheet = false) {
+  if (!day) return;
+  msg('Đang tải đội hình ' + fmtDay(day) + '…');
+  if (!forceSheet) {
+    const loc = getLocal(day);
+    if (loc?.rows?.length) {
+      applyRows(loc.rows, loc.result, false);
+      renderRecentDays();
+      msg('');
+      return;
+    }
+  }
+  try {
+    const j = await api('getMatch', { day });
+    applyRows(j.rows, j.result, false);
+    saveLocalMatch(day, j.result, j.rows);
+    msg('');
+  } catch (e) {
+    currentTeams = null;
+    renderMatchBanner('');
+    showTeams(null, null, '');
+    msg(e.message, 'err');
+  }
+}
+
+$('view').onclick = () => viewMatchByDay($('day').value, false);
+
+/* ===== FEES (6-MONTH LEDGER + OLD DEBT + PAID) ===== */
+function calcFee() {
+  const owe = new Map();
+  let games = 0;
+  hist.forEach(h => {
+    if (!h.result || h.result === 'Hòa') return;
+    games++;
+    const lose = h.result === 'Đỏ thắng' ? 'Xanh' : h.result === 'Xanh thắng' ? 'Đỏ' : '';
+    if (!lose) return;
+    (h.rows || []).forEach(r => {
+      const n = String(r[0] || '').trim().normalize('NFC');
+      if (n && r[3] === lose) owe.set(n, (owe.get(n) || 0) + 1);
+    });
+  });
+  return { owe, games };
+}
+
+function renderFeeFromHist() {
+  const box = $('money');
+  box.textContent = '';
+
+  if (feeCache && Array.isArray(feeCache.items)) {
+    const pFull = fmtMonth(feeCache.prevMonth) || 'Tháng trước';
+    const cFull = fmtMonth(feeCache.curMonth) || 'Tháng này';
+    const pShort = fmtMonthShort(feeCache.prevMonth) || 'Th.trước';
+    const cShort = fmtMonthShort(feeCache.curMonth) || 'Th.này';
+    const midNote = feeCache.midLabel ? ' (' + feeCache.midLabel + ')' : '';
+
+    $('fee-due').textContent = vnd(feeCache.totalDue || 0);
+    $('fee-incurred').textContent = vnd(feeCache.totalIncurred || 0);
+    $('fee-paid').textContent = vnd(feeCache.totalPaid || 0);
+    $('fee-games').textContent = feeCache.games || 0;
+    $('fee-note').textContent =
+      'Cột "Cũ/khác" gồm nợ chốt (>6T) + các tháng trong 6 tháng' + midNote +
+      '. So sánh ' + pShort + ' (' + pFull + ') và ' + cShort + ' (' + cFull +
+      '). Để gạch nợ, nhập số tiền vào cột "Đã thu (đ)" tại tab Công nợ trên Google Sheet.';
+
+    if (!feeCache.items.length) {
+      box.innerHTML = '<div class="empty-state"><div class="big-ico">📊</div>Chưa có công nợ phát sinh.</div>';
+      return;
+    }
+
+    const maxDue = Math.max(...feeCache.items.map(x => Math.max(0, Number(x.due) || 0)), 1);
+    let sumOldMid = 0, sumPrev = 0, sumCur = 0;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'table-wrap';
+    const tbl = document.createElement('table');
+    tbl.className = 'fee-table';
+
+    const thead = document.createElement('thead');
+    const hRow = document.createElement('tr');
+    [
+      { label: '#', cls: '' },
+      { label: 'Cầu thủ', cls: '' },
+      { label: 'Cũ/khác', cls: 'num' },
+      { label: pShort, cls: 'num' },
+      { label: cShort, cls: 'num' },
+      { label: 'Đã thu', cls: 'num' },
+      { label: 'Còn nợ', cls: 'num' }
+    ].forEach(col => {
+      const th = document.createElement('th');
+      if (col.cls) th.className = col.cls;
+      th.textContent = col.label;
+      hRow.append(th);
+    });
+    thead.append(hRow);
+    tbl.append(thead);
+
+    const tbody = document.createElement('tbody');
+    const copyLines = [];
+
+    const mkNum = (val, color) => {
+      const td = document.createElement('td');
+      td.className = 'num';
+      if (color) td.style.color = color;
+      td.textContent = vnd(val || 0);
+      return td;
+    };
+
+    feeCache.items.forEach((x, idx) => {
+      const oldMid = (Number(x.oldFee) || 0) + (Number(x.midFee) || 0);
+      const prevF = Number(x.prevFee) || 0;
+      const curF = Number(x.curFee) || 0;
+      const paid = Number(x.paid) || 0;
+      const due = Number(x.due) || 0;
+      sumOldMid += oldMid;
+      sumPrev += prevF;
+      sumCur += curF;
+
+      copyLines.push(
+        x.name + ': Còn ' + vnd(due) +
+        ' (Cũ/khác ' + vnd(oldMid) +
+        ' + ' + pShort + ' ' + vnd(prevF) +
+        ' + ' + cShort + ' ' + vnd(curF) +
+        (paid ? ' − Đã thu ' + vnd(paid) : '') + ')'
+      );
+
+      const tr = document.createElement('tr');
+      const tdRank = document.createElement('td');
+      tdRank.className = 'rank-num' + (idx === 0 && due > 0 ? ' rank-1' : '');
+      tdRank.textContent = idx + 1;
+
+      const tdName = document.createElement('td');
+      const nm = document.createElement('div');
+      nm.style.fontWeight = '600';
+      nm.textContent = x.name;
+      const barBg = document.createElement('div');
+      barBg.className = 'fee-bar-bg';
+      const bar = document.createElement('div');
+      bar.className = 'fee-bar';
+      bar.style.width = Math.round((Math.max(0, due) / maxDue) * 100) + '%';
+      barBg.append(bar);
+      tdName.append(nm, barBg);
+
+      tr.append(
+        tdRank,
+        tdName,
+        mkNum(oldMid, ''),
+        mkNum(prevF, ''),
+        mkNum(curF, ''),
+        mkNum(paid, 'var(--teal)'),
+        mkNum(due, due > 0 ? 'var(--red)' : 'var(--pitch)')
+      );
+      tbody.append(tr);
+    });
+    tbl.append(tbody);
+
+    const tfoot = document.createElement('tfoot');
+    const fRow = document.createElement('tr');
+    const fEmpty = document.createElement('td');
+    const fLabel = document.createElement('td');
+    fLabel.textContent = 'TỔNG CỘNG';
+    fRow.append(
+      fEmpty,
+      fLabel,
+      mkNum(sumOldMid, ''),
+      mkNum(sumPrev, ''),
+      mkNum(sumCur, ''),
+      mkNum(feeCache.totalPaid || 0, 'var(--teal)'),
+      mkNum(feeCache.totalDue || 0, 'var(--red)')
+    );
+    tfoot.append(fRow);
+    tbl.append(tfoot);
+
+    wrap.append(tbl);
+    box.append(wrap);
+
+    copyLines.push(
+      '────────────────',
+      'Tổng phát sinh: ' + vnd(feeCache.totalIncurred || 0),
+      'Đã thu: ' + vnd(feeCache.totalPaid || 0),
+      'Còn phải đóng: ' + vnd(feeCache.totalDue || 0)
+    );
+    const text = '📊 Công nợ bóng đá (' + pShort + ' + ' + cShort + ' + nợ cũ)\n' + copyLines.join('\n');
+    const cBtn = document.createElement('button');
+    cBtn.type = 'button';
+    cBtn.className = 'btn btn-primary btn-block';
+    cBtn.style.marginTop = '12px';
+    cBtn.textContent = '📋 Sao chép bảng công nợ gửi nhóm';
+    cBtn.onclick = () => navigator.clipboard.writeText(text)
+      .then(() => showToast('✓ Đã sao chép bảng công nợ.'), () => { $('bulk').value = text; showToast('Đã xuất ra ô sao lưu.'); });
+    box.append(cBtn);
+    return;
+  }
+
+  // Fallback local nếu chưa lấy được action=getFees
+  const { owe, games } = calcFee();
+  $('fee-games').textContent = games;
+  $('fee-paid').textContent = '0đ';
+  if (!games) {
+    $('fee-due').textContent = '0đ';
+    $('fee-incurred').textContent = '0đ';
+    box.innerHTML = '<div class="empty-state"><div class="big-ico">📊</div>Chưa có công nợ. Bấm <strong>Cập nhật từ Sheet</strong> để đồng bộ.</div>';
+    return;
+  }
+  const sorted = [...owe].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'vi'));
+  let total = 0;
+  sorted.forEach(([, c]) => total += c * FEE_PER_LOSS);
+  $('fee-due').textContent = vnd(total);
+  $('fee-incurred').textContent = vnd(total);
+  const note = document.createElement('p');
+  note.className = 'muted';
+  note.textContent = 'Đang hiển thị tạm từ lịch sử local. Bấm "Cập nhật từ Sheet" để xem đủ nợ cũ (>6T) & đã thu.';
+  box.append(note);
+}
+
+async function syncAllFromSheet(silent = false) {
+  if (!API_URL || !SHEET_ID) return;
+  if (!silent) msg('Đang đồng bộ dữ liệu mới nhất từ Google Sheet…');
+  const [rp, rm, rf] = await Promise.allSettled([api('getPlayers'), api('listMatches'), api('getFees')]);
+  let errCount = 0;
+
+  if (rp.status === 'fulfilled' && rp.value.players?.length) {
+    const was = new Map(list.map(p => [p.n, p.on]));
+    list = rp.value.players.map(x => ({ n: x.n, p: pos(x.p), t: x.t > 1 ? 2 : 1, on: was.get(x.n) ?? true }));
+    save(); render();
+  } else if (rp.status === 'rejected') errCount++;
+
+  if (rm.status === 'fulfilled' && Array.isArray(rm.value.matches)) {
+    hist = rm.value.matches.map(m => ({ day: m.day, result: m.result || '', rows: m.rows || [], savedAt: Date.now() }));
+    hist.sort((a, b) => b.day.localeCompare(a.day));
+    saveHist();
+    renderRecentDays();
+    if (!currentTeams) {
+      const chosen = getLocal($('day').value) || hist[0];
+      if (chosen?.rows?.length) {
+        $('day').value = chosen.day;
+        syncDayLabel();
+        applyRows(chosen.rows, chosen.result, false);
+        renderRecentDays();
+      }
+    }
+  } else if (rm.status === 'rejected') errCount++;
+
+  if (rf.status === 'fulfilled' && rf.value?.ok) {
+    feeCache = rf.value;
+    saveFeeCache();
+  } else if (rf.status === 'rejected') errCount++;
+
+  renderFeeFromHist();
+
+  if (!silent) {
+    if (errCount === 3) msg('Không đồng bộ được với Sheet.', 'err');
+    else msg('✓ Đã đồng bộ dữ liệu mới nhất từ Sheet.', 'ok');
+  }
+}
+
+$('refresh-all').onclick = () => syncAllFromSheet(false);
+$('fee').onclick = () => syncAllFromSheet(false);
+$('clear-hist').onclick = () => {
+  if (!canEdit()) return;
+  if (!confirm('Xóa bộ nhớ tạm local (lịch sử + cache công nợ)? Dữ liệu trên Google Sheet không bị xóa.')) return;
+  hist = []; feeCache = null;
+  saveHist(); saveFeeCache();
+  renderRecentDays(); renderFeeFromHist();
+  showToast('Đã xóa bộ nhớ tạm local.');
+};
+
+/* ===== INIT ===== */
+(async function init() {
+  applyAuthUI();
+  renderRecentDays();
+  renderFeeFromHist();
+  if (!currentTeams) showTeams(null, null, '');
+
+  if (AUTH_TOKEN && API_URL) {
+    try {
+      const j = await api('me');
+      currentUser = j.user;
+      currentEditor = j.editor || null;
+      saveAuth();
+      applyAuthUI();
+    } catch (e) {}
+  }
+
+  syncAllFromSheet(true);
+})();
+</script>
+
+<script>
+/* PWA install + service worker */
+let deferredPrompt = null;
+const banner = document.getElementById('install-banner');
+const installBtn = document.getElementById('install-btn');
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (banner) banner.classList.add('show');
+});
+if (installBtn) {
+  installBtn.onclick = async () => {
+    if (!deferredPrompt) {
+      alert('Trên iPhone: bấm Share → Thêm vào Màn hình chính.\nTrên Android Chrome: menu ⋮ → Cài đặt ứng dụng.');
+      return;
+    }
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (banner) banner.classList.remove('show');
+  };
+}
+window.addEventListener('appinstalled', () => { if (banner) banner.classList.remove('show'); });
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
