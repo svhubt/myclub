@@ -6,500 +6,1317 @@
 <title>Chia đội bóng</title>
 
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1c7a43">
+<meta name="theme-color" content="#15803d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Chia đội">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 
-<meta name="description" content="Chia đội bóng cân bằng, chốt kết quả, tính phí thua 20k. Dán link Sheet + Web App là dùng.">
+<meta name="description" content="Chia đội bóng cân bằng, chốt kết quả, lưu 6 tháng & công nợ tự động.">
+
 <style>
-:root{--bg:#eef4ee;--card:#fff;--ink:#12261a;--mut:#56685c;--line:#cbd9ce;--grass:#1c7a43;--on:#fff;--a:#c62f2f;--b:#1f5fbf;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1c13;--card:#172a1e;--ink:#e8f2ea;--mut:#9db3a4;--line:#2d4636;--grass:#46b974;--on:#08170d;--a:#ff7b72;--b:#79b0ff;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1c13;--card:#172a1e;--ink:#e8f2ea;--mut:#9db3a4;--line:#2d4636;--grass:#46b974;--on:#08170d;--a:#ff7b72;--b:#79b0ff;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:560px;margin:auto;padding:16px}
-h1{margin:0 0 12px;font-size:28px}h2{font-size:18px;margin:24px 0 8px}
-input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
-button{cursor:pointer}
-.main{width:100%;background:var(--grass);color:var(--on);border:0;font-weight:700;font-size:18px;padding:14px;margin-top:12px}
-.row{display:flex;gap:6px;flex-wrap:wrap}.row input{flex:1 1 140px;min-width:0}
-ul{list-style:none;margin:0;padding:0}
-li select,li button{padding:6px 4px;font-size:14px}
-li .g{flex:none;gap:4px;font-size:14px}
-li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
-li label{flex:1;display:flex;gap:10px;align-items:center}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--grass)}
-small{color:var(--mut)}
-.team{background:var(--card);border-top:6px solid var(--a);border-radius:8px;padding:8px 14px;margin-top:12px}
-.pl{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 4px}
-.pl[aria-pressed=true]{outline:2px solid var(--grass);font-weight:700}
-.team.b{border-color:var(--b)}
-textarea{width:100%;height:120px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
-.ok{color:var(--grass);font-weight:600}
-.err{color:#b00020}
-details{margin-top:8px}summary{cursor:pointer;font-weight:600}
-ol.setup{padding-left:18px;font-size:14px;line-height:1.55}
-
-/* PWA / mobile */
-body{ -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain; }
-main{ padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-button, input, select{ min-height: 44px; } /* touch target */
-.install-banner{
-  display:none; position:sticky; top:0; z-index:50;
-  background:var(--grass); color:var(--on); padding:10px 12px;
-  font-size:14px; align-items:center; gap:8px; justify-content:space-between;
+:root{
+  --bg:#f0f5f2;
+  --surface:#ffffff;
+  --surface-2:#f6faf7;
+  --ink:#102218;
+  --mut:#5b6e62;
+  --line:#d5e2d9;
+  --pitch:#15803d;
+  --pitch-2:#16a34a;
+  --pitch-soft:#e6f6ec;
+  --on:#ffffff;
+  --red:#dc2626;
+  --red-soft:#fef2f2;
+  --red-border:#fecaca;
+  --blue:#2563eb;
+  --blue-soft:#eff6ff;
+  --blue-border:#bfdbfe;
+  --amber:#b45309;
+  --amber-soft:#fef3c7;
+  --teal:#0f766e;
+  --teal-soft:#ccfbf1;
+  --danger:#be123c;
+  --shadow:0 4px 18px rgba(16,34,24,.07);
+  --shadow-sm:0 1px 4px rgba(16,34,24,.05);
+  --radius:16px;
+  --radius-sm:11px;
+  color-scheme:light;
 }
-.install-banner.show{ display:flex; }
-.install-banner button{ background:#fff; color:var(--grass); border:0; font-weight:700; padding:8px 12px; border-radius:8px; }
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1510;
+    --surface:#13231a;
+    --surface-2:#192e22;
+    --ink:#e9f4ec;
+    --mut:#94ad9d;
+    --line:#253d2f;
+    --pitch:#22c55e;
+    --pitch-2:#16a34a;
+    --pitch-soft:rgba(34,197,94,.14);
+    --on:#06160c;
+    --red:#f87171;
+    --red-soft:rgba(248,113,113,.14);
+    --red-border:rgba(248,113,113,.35);
+    --blue:#60a5fa;
+    --blue-soft:rgba(96,165,250,.14);
+    --blue-border:rgba(96,165,250,.35);
+    --amber:#fbbf24;
+    --amber-soft:rgba(251,191,36,.16);
+    --teal:#2dd4bf;
+    --teal-soft:rgba(45,212,191,.15);
+    --danger:#fb7185;
+    --shadow:0 6px 24px rgba(0,0,0,.35);
+    --shadow-sm:0 1px 4px rgba(0,0,0,.25);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1510;
+  --surface:#13231a;
+  --surface-2:#192e22;
+  --ink:#e9f4ec;
+  --mut:#94ad9d;
+  --line:#253d2f;
+  --pitch:#22c55e;
+  --pitch-2:#16a34a;
+  --pitch-soft:rgba(34,197,94,.14);
+  --on:#06160c;
+  --red:#f87171;
+  --red-soft:rgba(248,113,113,.14);
+  --red-border:rgba(248,113,113,.35);
+  --blue:#60a5fa;
+  --blue-soft:rgba(96,165,250,.14);
+  --blue-border:rgba(96,165,250,.35);
+  --amber:#fbbf24;
+  --amber-soft:rgba(251,191,36,.16);
+  --teal:#2dd4bf;
+  --teal-soft:rgba(45,212,191,.15);
+  --danger:#fb7185;
+  --shadow:0 6px 24px rgba(0,0,0,.35);
+  --shadow-sm:0 1px 4px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
 
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-padding-top:16px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:contain;
+  font-variant-numeric:tabular-nums;
+}
+
+/* Role visibility */
+body.role-view .edit-only{display:none !important}
+body:not(.role-admin) .admin-only{display:none !important}
+
+/* PWA banner */
+.install-banner{
+  display:none;
+  position:sticky;
+  top:0;
+  z-index:60;
+  background:linear-gradient(135deg,#15803d,#166534);
+  color:#fff;
+  padding:10px 14px;
+  font-size:14px;
+  align-items:center;
+  gap:10px;
+  justify-content:space-between;
+  box-shadow:var(--shadow-sm);
+}
+.install-banner.show{display:flex}
+.install-banner button{
+  background:#fff;
+  color:#15803d;
+  border:0;
+  font-weight:700;
+  padding:8px 14px;
+  border-radius:999px;
+  min-height:36px;
+}
+
+/* App shell */
+.app{
+  max-width:780px;
+  margin:0 auto;
+  padding:max(12px,env(safe-area-inset-top)) 14px max(34px,env(safe-area-inset-bottom));
+}
+
+/* Hero header */
+.hero{
+  background:
+    radial-gradient(circle at 88% 12%,rgba(255,255,255,.16),transparent 42%),
+    linear-gradient(135deg,#14532d 0%,#15803d 55%,#16a34a 100%);
+  color:#fff;
+  border-radius:20px;
+  padding:16px 18px;
+  box-shadow:var(--shadow);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-ico{
+  width:46px;
+  height:46px;
+  border-radius:14px;
+  background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.26);
+  display:grid;
+  place-items:center;
+  font-size:24px;
+  flex:none;
+}
+.brand h1{margin:0;font-size:21px;line-height:1.15;letter-spacing:-.01em}
+.brand p{margin:3px 0 0;font-size:12.5px;opacity:.9}
+.hero-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.role-pill{
+  font-size:12px;
+  font-weight:600;
+  padding:6px 10px;
+  border-radius:999px;
+  background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.25);
+  color:#fff;
+  white-space:nowrap;
+}
+.role-pill.is-admin{background:#fef3c7;color:#92400e;border-color:#fde68a}
+.role-pill.is-editor{background:#dcfce7;color:#14532d;border-color:#bbf7d0}
+.icon-btn,.hero-btn{
+  background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.28);
+  color:#fff;
+  min-height:38px;
+  padding:0 12px;
+  border-radius:10px;
+  font-size:13.5px;
+  font-weight:600;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  transition:background .15s;
+}
+.icon-btn{padding:0;width:38px;justify-content:center;font-size:16px}
+.icon-btn:hover,.hero-btn:hover{background:rgba(255,255,255,.25)}
+
+/* Navigation Tabs */
+.tabs{
+  display:flex;
+  gap:6px;
+  margin:14px 0 12px;
+  background:var(--surface);
+  padding:5px;
+  border-radius:14px;
+  border:1px solid var(--line);
+  box-shadow:var(--shadow-sm);
+  overflow-x:auto;
+}
+.tab-btn{
+  flex:1 1 0;
+  min-width:80px;
+  min-height:42px;
+  border:0;
+  background:transparent;
+  color:var(--mut);
+  font-size:13.5px;
+  font-weight:600;
+  border-radius:10px;
+  padding:8px 10px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .15s;
+}
+.tab-btn.active{
+  background:var(--pitch);
+  color:var(--on);
+  box-shadow:0 2px 8px rgba(21,128,61,.26);
+}
+
+/* Form & buttons */
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input,select,textarea{
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:var(--radius-sm);
+  padding:10px 12px;
+  min-height:44px;
+  width:100%;
+  outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--pitch);
+  box-shadow:0 0 0 3px var(--pitch-soft);
+}
+textarea{min-height:120px;resize:vertical}
+
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:44px;
+  padding:10px 14px;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--ink);
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+  transition:transform .08s,background .15s,border-color .15s;
+}
+.btn:active{transform:scale(.98)}
+.btn:hover{border-color:var(--pitch);background:var(--surface-2)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn-primary{
+  background:linear-gradient(135deg,var(--pitch-2),var(--pitch));
+  color:var(--on);
+  border:0;
+  box-shadow:0 3px 10px rgba(21,128,61,.25);
+}
+.btn-primary:hover{filter:brightness(1.04);background:linear-gradient(135deg,var(--pitch-2),var(--pitch))}
+.btn-red{background:var(--red-soft);border-color:var(--red-border);color:var(--red)}
+.btn-blue{background:var(--blue-soft);border-color:var(--blue-border);color:var(--blue)}
+.btn-amber{background:var(--amber-soft);border-color:transparent;color:var(--amber)}
+.btn-danger{background:transparent;border-color:var(--red-border);color:var(--danger)}
+.btn-block{width:100%;font-size:15.5px;min-height:48px}
+.btn-sm{min-height:36px;padding:6px 10px;font-size:13px;border-radius:9px}
+
+/* Cards & layout helpers */
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px;
+  box-shadow:var(--shadow-sm);
+  margin-bottom:12px;
+}
+.card-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin:0 0 10px;
+  font-size:16px;
+  font-weight:700;
+  flex-wrap:wrap;
+}
+.card-sub{font-size:13px;color:var(--mut);margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row > .grow{flex:1 1 160px;min-width:0}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:var(--mut)}
+
+/* Inline status alert */
+.status-bar{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-left:4px solid var(--pitch);
+  border-radius:12px;
+  padding:10px 12px;
+  margin-bottom:12px;
+  font-size:13.5px;
+  box-shadow:var(--shadow-sm);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.status-bar.is-err{border-left-color:var(--danger);color:var(--danger)}
+.status-bar.is-ok{border-left-color:var(--pitch)}
+
+/* Chips (recent dates & filters) */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{
+  border:1px solid var(--line);
+  background:var(--surface-2);
+  color:var(--ink);
+  border-radius:999px;
+  padding:6px 12px;
+  min-height:34px;
+  font-size:12.5px;
+  font-weight:600;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+}
+.chip.active{background:var(--pitch-soft);border-color:var(--pitch);color:var(--pitch)}
+.chip-dot{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+.chip-dot.r{background:var(--red)}
+.chip-dot.b{background:var(--blue)}
+.chip-dot.d{background:var(--amber)}
+
+/* Match banner */
+.match-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px 14px;
+  border-radius:13px;
+  margin-bottom:12px;
+  font-weight:700;
+  font-size:14.5px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+}
+.match-banner.r{background:var(--red-soft);border-color:var(--red-border);color:var(--red)}
+.match-banner.b{background:var(--blue-soft);border-color:var(--blue-border);color:var(--blue)}
+.match-banner.d{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+
+/* Teams grid */
+.teams-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:600px){.teams-grid{grid-template-columns:1fr 1fr}}
+.team-card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-top:5px solid var(--red);
+  border-radius:var(--radius);
+  padding:14px;
+  box-shadow:var(--shadow-sm);
+}
+.team-card.blue{border-top-color:var(--blue)}
+.team-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-bottom:10px;
+  margin-bottom:6px;
+  border-bottom:1px solid var(--line);
+}
+.team-name{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
+.jersey{width:14px;height:14px;border-radius:50%;background:var(--red)}
+.team-card.blue .jersey{background:var(--blue)}
+.team-meta{font-size:12px;color:var(--mut);font-weight:600;background:var(--surface-2);padding:4px 9px;border-radius:999px}
+.pl-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  text-align:left;
+  border:1px solid transparent;
+  background:transparent;
+  padding:9px 10px;
+  border-radius:10px;
+  min-height:42px;
+  margin:2px 0;
+  color:var(--ink);
+}
+button.pl-row{cursor:pointer}
+button.pl-row:hover{background:var(--surface-2);border-color:var(--line)}
+button.pl-row[aria-pressed="true"]{
+  background:var(--pitch-soft);
+  border-color:var(--pitch);
+  font-weight:700;
+}
+.pl-name{font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.pl-badges{display:flex;gap:4px;align-items:center;flex:none}
+.badge{
+  font-size:11px;
+  font-weight:700;
+  padding:2px 7px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+.b-gk{background:var(--amber-soft);color:var(--amber)}
+.b-mid{background:var(--teal-soft);color:var(--teal)}
+.b-fw{background:var(--pitch-soft);color:var(--pitch)}
+.b-t1{background:var(--surface-2);border:1px solid var(--pitch);color:var(--pitch)}
+.b-t2{background:var(--surface-2);border:1px solid var(--line);color:var(--mut)}
+
+.empty-state{
+  text-align:center;
+  padding:28px 16px;
+  color:var(--mut);
+  background:var(--surface);
+  border:1px dashed var(--line);
+  border-radius:var(--radius);
+}
+.empty-state .big-ico{font-size:34px;margin-bottom:6px}
+.tip-text{font-size:12.5px;color:var(--mut);margin:0 0 8px}
+
+/* KPI grid */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media (max-width:480px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:12px 8px;
+  text-align:center;
+  box-shadow:var(--shadow-sm);
+}
+.kpi-val{font-size:clamp(16px,4.2vw,20px);font-weight:800;line-height:1.15;color:var(--ink)}
+.kpi-val.accent{color:var(--pitch)}
+.kpi-val.danger{color:var(--red)}
+.kpi-val.teal{color:var(--teal)}
+.kpi-lbl{font-size:11.5px;color:var(--mut);margin-top:4px;font-weight:600}
+
+/* Players list */
+.player-list{list-style:none;margin:0;padding:0}
+.player-item{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 4px;
+  border-bottom:1px solid var(--line);
+  flex-wrap:wrap;
+}
+.player-item:last-child{border-bottom:0}
+.p-main{
+  flex:1 1 150px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  cursor:pointer;
+}
+.p-main input[type="checkbox"]{
+  width:20px;
+  height:20px;
+  min-height:20px;
+  padding:0;
+  accent-color:var(--pitch);
+  flex:none;
+}
+.p-idx{font-size:12px;color:var(--mut);min-width:22px;font-weight:600}
+.p-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-controls{display:flex;align-items:center;gap:6px;flex:none}
+.p-controls select{width:auto;min-height:36px;padding:4px 8px;font-size:13px}
+.tier-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:12.5px;
+  font-weight:600;
+  padding:6px 9px;
+  border-radius:9px;
+  border:1px solid var(--line);
+  background:var(--surface-2);
+  cursor:pointer;
+  min-height:36px;
+}
+.tier-toggle input{width:15px;height:15px;min-height:15px;margin:0;accent-color:var(--pitch)}
+.p-del{
+  min-height:36px;
+  padding:0 10px;
+  border-radius:9px;
+  border:1px solid var(--line);
+  background:transparent;
+  color:var(--mut);
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+.p-del.confirm{background:var(--red-soft);border-color:var(--red-border);color:var(--red)}
+
+/* Fee table */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fee-table{width:100%;min-width:560px;border-collapse:collapse;margin-top:6px}
+.fee-table th,.fee-table td{
+  padding:9px 7px;
+  border-bottom:1px solid var(--line);
+  font-size:13px;
+  text-align:left;
+}
+.fee-table th{
+  font-size:11.5px;
+  color:var(--mut);
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.02em;
+  white-space:nowrap;
+}
+.fee-table .num{text-align:right;white-space:nowrap;font-weight:700}
+.fee-table tfoot td{font-weight:800;background:var(--surface-2);border-bottom:0}
+.fee-bar-bg{height:5px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:4px;min-width:80px}
+.fee-bar{height:100%;background:linear-gradient(90deg,var(--red),#f97316);border-radius:999px}
+.rank-num{font-weight:800;color:var(--mut);width:26px}
+.rank-1{color:#d97706}
+.fee-note{font-size:12.5px;color:var(--mut);margin:0 0 8px;line-height:1.5}
+
+/* Result buttons grid */
+.kq-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+@media (max-width:420px){.kq-grid{grid-template-columns:1fr}}
+
+/* Modal */
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:100;
+  background:rgba(8,20,13,.56);
+  backdrop-filter:blur(4px);
+  display:grid;
+  place-items:center;
+  padding:16px;
+}
+.modal{
+  width:100%;
+  max-width:390px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:22px;
+  box-shadow:0 20px 50px rgba(0,0,0,.35);
+}
+.modal h3{margin:0 0 4px;font-size:20px}
+.modal .sub{margin:0 0 14px;font-size:13px;color:var(--mut)}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:46px}
+.pw-eye{
+  position:absolute;
+  right:6px;
+  top:50%;
+  transform:translateY(-50%);
+  width:34px;
+  height:34px;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+  font-size:16px;
+  border-radius:8px;
+}
+.err-text{color:var(--danger);font-size:13px;font-weight:600;margin:6px 0 0}
+
+/* Details & info */
+details{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--mut)}
+ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
+.muted{color:var(--mut);font-size:13px}
+.ok{color:var(--pitch);font-weight:700}
+
+/* Toast */
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:max(18px,env(safe-area-inset-bottom));
+  transform:translate(-50%,16px);
+  background:#102218;
+  color:#fff;
+  padding:10px 16px;
+  border-radius:999px;
+  font-size:13.5px;
+  font-weight:600;
+  box-shadow:0 10px 26px rgba(0,0,0,.28);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s,transform .2s;
+  z-index:120;
+  max-width:calc(100% - 28px);
+  text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:#be123c}
+
+/* Divider */
+.sep{height:1px;background:var(--line);margin:14px 0}
+
+/* Responsive add player */
+.add-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr auto;gap:8px}
+@media (max-width:560px){
+  .add-grid{grid-template-columns:1fr 1fr}
+  .add-grid .span-2{grid-column:span 2}
+}
 </style>
 </head>
-<body>
+<body class="role-view">
+
 <div class="install-banner" id="install-banner">
   <span>📲 Cài app ra màn hình chính</span>
   <button type="button" id="install-btn">Cài đặt</button>
 </div>
 
-<main>
-<h1>⚽ Chia đội bóng</h1>
+<div class="app">
+  <!-- HERO HEADER -->
+  <header class="hero">
+    <div class="brand">
+      <div class="brand-ico">⚽</div>
+      <div>
+        <h1>Chia đội bóng</h1>
+        <p>SVHUBT • Lưu 6 tháng + Công nợ • Phí thua 20.000đ</p>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <span id="role-pill" class="role-pill">👁 Chỉ xem</span>
+      <button type="button" id="theme-btn" class="icon-btn" title="Đổi giao diện Sáng/Tối" aria-label="Đổi giao diện">🌙</button>
+      <button type="button" id="auth-btn" class="hero-btn">Đăng nhập</button>
+    </div>
+  </header>
 
-<div class="box">
-  <h2 style="margin-top:0">⚙️ Kết nối Google Sheet</h2>
-  <small>Chỉ cần 2 link. Không cần biết code Apps Script.</small>
+  <!-- TABS -->
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="match">📅 Trận đấu</button>
+    <button type="button" class="tab-btn" data-tab="players">👥 Cầu thủ</button>
+    <button type="button" class="tab-btn" data-tab="fees">💰 Tính phí</button>
+    <button type="button" class="tab-btn edit-only" data-tab="admin">⚙️ Quản lý</button>
+  </nav>
 
-  <label style="display:block;margin-top:10px;font-size:14px"><strong>1. Link Web App</strong> <small>(do admin cung cấp)</small></label>
-  <div class="row">
-    <input id="api-url" placeholder="https://script.google.com/macros/s/XXXX/exec">
+  <!-- STATUS BAR -->
+  <div id="status-bar" class="status-bar" hidden>
+    <span id="msg" aria-live="polite"></span>
+    <button type="button" id="msg-close" class="btn btn-sm" style="min-height:28px;padding:0 8px;border:0;background:transparent">✕</button>
   </div>
 
-  <label style="display:block;margin-top:10px;font-size:14px"><strong>2. Link Google Sheet của bạn</strong></label>
-  <div class="row">
-    <input id="sheet-url" placeholder="https://docs.google.com/spreadsheets/d/...../edit">
-  </div>
+  <!-- TAB 1: TRẬN ĐẤU -->
+  <section id="tab-match" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>Chọn ngày trận đấu</span>
+        <span id="day-display" class="muted"></span>
+      </div>
+      <div class="row">
+        <input type="date" id="day" class="grow" aria-label="Chọn ngày">
+        <button type="button" class="btn btn-primary" id="view">Xem đội ngày này</button>
+        <button type="button" class="btn" id="refresh-all" title="Tải dữ liệu mới nhất từ Google Sheet">↻</button>
+      </div>
+      <div id="recent-wrap" style="margin-top:10px" hidden>
+        <div class="muted" style="font-size:12px;font-weight:600">Các trận gần đây trên Sheet (6 tháng):</div>
+        <div id="recent-days" class="chips"></div>
+      </div>
+    </div>
 
-  <div class="row" style="margin-top:8px">
-    <button id="save-cfg">Lưu cấu hình</button>
-    <button id="test-api">Kiểm tra kết nối</button>
-  </div>
-  <div id="api-status" style="margin-top:8px;font-size:14px;color:var(--mut)">Chưa cấu hình</div>
+    <div id="match-banner" class="match-banner" hidden></div>
+    <div id="out" aria-live="polite"></div>
 
-  <details>
-    <summary>Người dùng mới cần làm gì? (1 lần)</summary>
-    <ol class="setup">
-      <li>Tạo <a href="https://sheets.google.com" target="_blank" rel="noopener">Google Sheet trống</a>.</li>
-      <li>Bấm <strong>Share</strong> → thêm email admin (người gửi link Web App) với quyền <strong>Editor</strong> → Done.</li>
-      <li>Copy link Sheet dán vào ô (2) ở trên.</li>
-      <li>Dán link Web App admin gửi vào ô (1).</li>
-      <li>Bấm <strong>Lưu cấu hình</strong> → <strong>Kiểm tra kết nối</strong>.</li>
-    </ol>
-    <p style="font-size:13px;color:var(--mut)">Sheet sẽ tự tạo tab <em>Players</em> và <em>Matches</em>. Dữ liệu nằm trên Sheet của bạn; logic xử lý chạy trên server của admin (bạn không thấy mã nguồn).</p>
-  </details>
+    <div class="card edit-only" style="margin-top:12px">
+      <div class="card-title">Chốt kết quả & Lưu Google Sheet</div>
+      <p class="card-sub">Bấm 2 lần vào kết quả để chốt trận. Mỗi ngày được lưu thành 1 tab <code>Trận_YYYY-MM-DD</code> (tự giữ 30 tab gần nhất) và tự cộng sang tab <strong>Tổng phí</strong>.</p>
+      <div class="kq-grid">
+        <button type="button" class="btn btn-red" data-kq="Đỏ thắng">Đỏ thắng</button>
+        <button type="button" class="btn btn-blue" data-kq="Xanh thắng">Xanh thắng</button>
+        <button type="button" class="btn btn-amber" data-kq="Hòa">Hòa</button>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="save-lineup">💾 Lưu / Cập nhật đội hình lên Sheet</button>
+    </div>
+  </section>
+
+  <!-- TAB 2: CẦU THỦ -->
+  <section id="tab-players" class="tab-panel" hidden>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-val" id="kpi-total">0</div><div class="kpi-lbl">Tổng cầu thủ</div></div>
+      <div class="kpi"><div class="kpi-val accent" id="kpi-on">0</div><div class="kpi-lbl">Có mặt</div></div>
+      <div class="kpi"><div class="kpi-val" id="kpi-gk">0</div><div class="kpi-lbl">Thủ môn</div></div>
+      <div class="kpi"><div class="kpi-val" id="kpi-mid">0</div><div class="kpi-lbl">Giữa</div></div>
+    </div>
+
+    <div class="card edit-only">
+      <div class="card-title">Thêm cầu thủ</div>
+      <div class="add-grid">
+        <input id="name" class="span-2" placeholder="Tên cầu thủ" aria-label="Tên cầu thủ">
+        <select id="pos" aria-label="Vị trí">
+          <option>Thủ</option>
+          <option selected>Công</option>
+          <option>Giữa</option>
+        </select>
+        <select id="tier" aria-label="Nhóm">
+          <option value="1" selected>Nhóm 1</option>
+          <option value="2">Nhóm 2</option>
+        </select>
+        <button type="button" class="btn btn-primary span-2" id="add">+ Thêm</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Danh sách cầu thủ</span>
+        <span id="count" class="muted"></span>
+      </div>
+      <input id="search" placeholder="🔎 Tìm tên cầu thủ…" aria-label="Tìm cầu thủ" style="margin-bottom:8px">
+      <div class="chips" id="pos-filter" style="margin:0 0 10px">
+        <button type="button" class="chip active" data-f="all">Tất cả</button>
+        <button type="button" class="chip" data-f="on">Có mặt</button>
+        <button type="button" class="chip" data-f="0">Thủ</button>
+        <button type="button" class="chip" data-f="2">Giữa</button>
+        <button type="button" class="chip" data-f="1">Công</button>
+      </div>
+
+      <div class="row" style="margin-bottom:10px">
+        <button type="button" class="btn btn-sm" id="sync-players">↻ Tải từ Sheet</button>
+        <button type="button" class="btn btn-sm edit-only" id="all">Chọn hết</button>
+        <button type="button" class="btn btn-sm edit-only" id="none">Bỏ chọn</button>
+        <button type="button" class="btn btn-sm btn-primary edit-only" id="push-players">⬆ Đẩy lên Sheet</button>
+      </div>
+
+      <ul id="list" class="player-list"></ul>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-block edit-only" id="split">⚡ Chia đội cân bằng & Lưu tab mới</button>
+  </section>
+
+  <!-- TAB 3: TÍNH PHÍ -->
+  <section id="tab-fees" class="tab-panel" hidden>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-val danger" id="fee-due">0đ</div><div class="kpi-lbl">Còn phải đóng</div></div>
+      <div class="kpi"><div class="kpi-val" id="fee-incurred">0đ</div><div class="kpi-lbl">Tổng phát sinh</div></div>
+      <div class="kpi"><div class="kpi-val teal" id="fee-paid">0đ</div><div class="kpi-lbl">Đã thu</div></div>
+      <div class="kpi"><div class="kpi-val accent" id="fee-games">0</div><div class="kpi-lbl">Trận chốt (6T)</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Bảng tổng hợp công nợ (20.000đ/trận thua)</span>
+        <button type="button" class="btn btn-sm btn-primary" id="fee">↻ Cập nhật từ Sheet</button>
+      </div>
+      <p id="fee-note" class="fee-note">Bao gồm nợ cũ (>6 tháng), các tháng trong 6 tháng gần nhất và trừ phần đã thu. Nhập tiền đã đóng tại cột <strong>Đã thu (đ)</strong> ở tab <strong>Công nợ</strong> trên Google Sheet.</p>
+      <div id="money">
+        <div class="empty-state">
+          <div class="big-ico">📊</div>
+          Bấm <strong>Cập nhật từ Sheet</strong> để xem bảng công nợ mới nhất.
+        </div>
+      </div>
+      <div class="edit-only" style="margin-top:12px">
+        <button type="button" class="btn btn-danger btn-sm" id="clear-hist">Xóa bộ nhớ tạm local</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: QUẢN LÝ (CHỈ ADMIN & EDITOR) -->
+  <section id="tab-admin" class="tab-panel edit-only" hidden>
+    <div class="card">
+      <div class="card-title">Nhập / Sao lưu dữ liệu cầu thủ</div>
+      <p class="card-sub">File Excel/CSV cần 3 cột: <strong>Tên, Vị trí, Nhóm</strong>. Khi đẩy lên Sheet, các cột công nợ <code>D:I</code> trong tab <strong>Players</strong> vẫn tự được tính lại và không bị mất.</p>
+      <div class="field">
+        <input type="file" id="file" accept=".xlsx,.xls,.csv" style="padding:8px">
+      </div>
+      <div class="sep"></div>
+      <p class="card-sub" style="margin-bottom:6px">Nhập nhanh (mỗi dòng: <em>Tên, vị trí, nhóm</em> — ví dụ: Nam, Thủ, 1):</p>
+      <textarea id="bulk" placeholder="Nam, Thủ, 1
+Huy, Công, 2"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn btn-primary" id="imp">Thêm từ ô trên</button>
+        <button type="button" class="btn" id="exp">Xuất danh sách ra ô trên</button>
+      </div>
+    </div>
+
+    <!-- Đổi mật khẩu của chính mình (Admin & Editor) -->
+    <div class="card">
+      <div class="card-title">Tài khoản đang đăng nhập</div>
+      <p class="card-sub" id="acct-summary">—</p>
+      <div class="row">
+        <div class="field grow" style="margin-bottom:0">
+          <label for="my-old-pw">Mật khẩu hiện tại</label>
+          <input type="password" id="my-old-pw" autocomplete="current-password">
+        </div>
+        <div class="field grow" style="margin-bottom:0">
+          <label for="my-new-pw">Mật khẩu mới</label>
+          <input type="password" id="my-new-pw" autocomplete="new-password" placeholder="Tối thiểu 4 ký tự">
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-change-pw" style="margin-top:10px">Đổi mật khẩu của tôi</button>
+    </div>
+
+    <!-- Quản lý 1 user được chỉ định (CHỈ ADMIN) -->
+    <div class="card admin-only">
+      <div class="card-title">Người được chỉ định cập nhật (tối đa 1 user)</div>
+      <p class="card-sub">Hiện tại: <strong id="cur-editor">Chưa thiết lập</strong>. Khi đổi tên đăng nhập hoặc mật khẩu mới, phiên cũ sẽ bị đăng xuất ngay.</p>
+      <div class="row">
+        <div class="field grow" style="margin-bottom:0">
+          <label for="ed-user">Tên đăng nhập</label>
+          <input id="ed-user" placeholder="vd: troly" autocapitalize="none">
+        </div>
+        <div class="field grow" style="margin-bottom:0">
+          <label for="ed-name">Tên hiển thị</label>
+          <input id="ed-name" placeholder="vd: Đội trưởng">
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="ed-pass">Mật khẩu mới <small class="muted">(để trống nếu chỉ đổi tên hiển thị)</small></label>
+        <input type="password" id="ed-pass" placeholder="Tối thiểu 4 ký tự" autocomplete="new-password">
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-set-editor">Lưu user được chỉ định</button>
+    </div>
+
+    <!-- Kết nối Google Sheet (CHỈ ADMIN) -->
+    <div class="card admin-only">
+      <div class="card-title">⚙️ Kết nối Google Sheet</div>
+      <p class="card-sub">Đã điền sẵn link mặc định. Chỉ cần sửa nếu bạn đổi deployment hoặc chuyển sang file Sheet mới.</p>
+      <div class="field">
+        <label for="api-url">1. Link Web App</label>
+        <input id="api-url" placeholder="https://script.google.com/macros/s/XXXX/exec">
+      </div>
+      <div class="field">
+        <label for="sheet-url">2. Link Google Sheet</label>
+        <input id="sheet-url" placeholder="https://docs.google.com/spreadsheets/d/...../edit">
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-primary" id="save-cfg">Lưu cấu hình</button>
+        <button type="button" class="btn" id="test-api">Kiểm tra kết nối</button>
+      </div>
+      <div id="api-status" class="muted" style="margin-top:10px">Chưa cấu hình</div>
+      <details>
+        <summary>Cấu trúc tab trong file Google Sheet</summary>
+        <ol class="setup">
+          <li><strong>Players:</strong> Danh sách cầu thủ (<code>A:C</code>) + 6 cột phí tự động (<code>D:I</code>).</li>
+          <li><strong>Matches:</strong> Chi tiết các trận trong 6 tháng gần nhất (+ các trận chưa chốt).</li>
+          <li><strong>Tổng phí:</strong> Bảng tổng hợp công nợ đầy đủ (nợ cũ, tháng khác, tháng trước, tháng này, đã thu, còn nợ).</li>
+          <li><strong>Công nợ:</strong> Nợ chốt cũ (>6 tháng) + cột nhập tay <strong>Đã thu (đ)</strong> & <strong>Ghi chú</strong>.</li>
+          <li><strong>Lưu trữ tháng:</strong> Nhật ký các tháng cũ đã được chuyển sang <em>Công nợ</em>.</li>
+          <li><strong>Trận_YYYY-MM-DD:</strong> Tab đội hình riêng cho từng ngày (tự giữ tối đa 30 tab gần nhất).</li>
+        </ol>
+      </details>
+    </div>
+  </section>
 </div>
 
-<div class="row">
-<input id="name" placeholder="Tên cầu thủ" aria-label="Tên cầu thủ">
-<select id="pos" aria-label="Vị trí"><option>Thủ</option><option selected>Công</option><option>Giữa</option></select>
-<select id="tier" aria-label="Nhóm"><option value="1" selected>Nhóm 1</option><option value="2">Nhóm 2</option></select>
-<button id="add">Thêm</button>
+<!-- LOGIN MODAL -->
+<div id="login-modal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <h3 id="login-title">Đăng nhập quản trị</h3>
+    <p class="sub">Dành cho Admin hoặc 1 người được chỉ định cập nhật. Người xem không cần đăng nhập.</p>
+    <form id="login-form">
+      <div class="field">
+        <label for="login-user">Tên đăng nhập</label>
+        <input id="login-user" autocomplete="username" autocapitalize="none" required placeholder="admin">
+      </div>
+      <div class="field">
+        <label for="login-pass">Mật khẩu</label>
+        <div class="pw-wrap">
+          <input id="login-pass" type="password" autocomplete="current-password" required placeholder="••••••••">
+          <button type="button" id="toggle-pw" class="pw-eye" aria-label="Hiện/ẩn mật khẩu">👁</button>
+        </div>
+      </div>
+      <div id="login-err" class="err-text" hidden></div>
+      <div class="row" style="margin-top:14px">
+        <button type="submit" class="btn btn-primary grow" id="login-submit">Đăng nhập</button>
+        <button type="button" class="btn" id="login-cancel">Đóng</button>
+      </div>
+    </form>
+  </div>
 </div>
-<h2>Ai có mặt hôm nay? <small id="count"></small></h2>
-<div class="row"><button id="all">Chọn tất cả</button><button id="none">Bỏ chọn</button>
-<button id="sync-players">Tải từ Sheet</button><button id="push-players">Đẩy lên Sheet</button></div>
-<ul id="list"></ul>
-<button class="main" id="split">Chia đội</button>
-<div id="out" aria-live="polite"></div>
 
-<h2>Nhập từ Excel</h2>
-<small>File cần 3 cột: Tên, Vị trí, Nhóm.</small>
-<div class="row"><input type="file" id="file" accept=".xlsx,.xls,.csv"></div>
-
-<h2>Kết quả &amp; Tính phí</h2>
-<small>Chốt kết quả → lưu Sheet. Mỗi trận thua = <strong>20.000đ</strong>/người thua.</small>
-<div class="row" style="margin-top:8px"><input type="date" id="day"><button id="view">Xem đội ngày này</button></div>
-<p><small>Chốt kết quả:</small></p>
-<div class="row"><button data-kq="Đỏ thắng">Đỏ thắng</button><button data-kq="Xanh thắng">Xanh thắng</button><button data-kq="Hòa">Hòa</button></div>
-<button class="main" id="save-lineup">💾 Lưu đội hình lên Sheet</button>
-<button class="main" id="fee">Tính phí tổng (20.000đ/trận thua)</button>
-<button id="clear-hist" style="margin-top:8px">Xóa lịch sử local</button>
-<p id="msg" aria-live="polite"></p>
-<div id="money"></div>
-
-<h2>Nhập nhanh / sao lưu</h2>
-<small>Mỗi dòng: Tên, vị trí, nhóm — ví dụ: Nam, Thủ, 1</small>
-<textarea id="bulk"></textarea>
-<div class="row"><button id="imp">Thêm từ ô trên</button><button id="exp">Xuất ra ô trên</button></div>
-</main>
+<div id="toast" class="toast" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const $=id=>document.getElementById(id);
-const P=['Thủ','Công','Giữa'], K='chia-doi-v2', HK='chia-doi-hist', CK='chia-doi-cfg';
-const FEE_PER_LOSS=20000;
-const alias={'thủ':0,'thủ môn':0,'tm':0,'hậu vệ':0,'hv':0,'công':1,'giữa':2,'tiền vệ':2,'tv':2,'tiền đạo':1,'tđ':1};
-const pos=v=>alias[String(v).trim().normalize('NFC').toLowerCase()]??1;
+const $ = id => document.getElementById(id);
+const P = ['Thủ', 'Công', 'Giữa'];
+const K = 'chia-doi-v2', HK = 'chia-doi-hist', FK = 'chia-doi-fees', CK = 'chia-doi-cfg', TK = 'chia-doi-auth', THK = 'chia-doi-theme';
+const FEE_PER_LOSS = 20000;
 
-let list=[], team=new Map(), hist=[];
-let API_URL='', SHEET_ID='';
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwS2lM6lLHlNrgZTebmZxImgB1NyM9LjNaYwMMcubojKbNPZa5NiddFv_A1KWBLJ76C/exec';
+const DEFAULT_SHEET_ID = '1IVgzZBtN50WX-6OEgA7zRo2Gv0U1RjHTmBGkPqK7K6A';
 
-try{list=JSON.parse(localStorage.getItem(K))||(JSON.parse(localStorage.getItem('chia-doi-v1'))||[]).map(p=>({...p,p:p.p<2?0:1}))}catch(e){}
-try{if(!localStorage.getItem('chia-doi-seed')){
-  'Tùng,A Châu,Tuấn Hìu,Đức,A Khiêm,Huy Tom,Sáng,Tước,Cường,Liêm,Thực,Nùn,Trang,Hai,Long,Hưng,Ngỗng,Huy B,Tuấn bé,A Trường,An,Vũ,A Hưng'.split(',').forEach(n=>{if(!list.some(q=>q.n===n))list.push({n,p:1,t:1,on:true})});
-  localStorage.setItem(K,JSON.stringify(list));localStorage.setItem('chia-doi-seed','1')}}catch(e){}
-try{if(!localStorage.getItem('chia-doi-2nhom')){
-  const chosen=list.some(p=>p.t!==2);list.forEach(p=>p.t=chosen?Math.min(p.t,2):1);
-  localStorage.setItem(K,JSON.stringify(list));localStorage.setItem('chia-doi-2nhom','1')}}catch(e){}
-try{hist=JSON.parse(localStorage.getItem(HK))||[]}catch(e){}
-try{
-  const c=JSON.parse(localStorage.getItem(CK)||'{}');
-  API_URL=(c.apiUrl||'').trim(); SHEET_ID=(c.sheetId||'').trim();
-}catch(e){}
+const alias = {'thủ':0,'thủ môn':0,'tm':0,'hậu vệ':0,'hv':0,'công':1,'giữa':2,'tiền vệ':2,'tv':2,'tiền đạo':1,'tđ':1};
+const pos = v => alias[String(v).trim().normalize('NFC').toLowerCase()] ?? 1;
 
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(list))}catch(e){}};
-const saveHist=()=>{try{localStorage.setItem(HK,JSON.stringify(hist))}catch(e){}};
-const saveCfg=()=>{try{localStorage.setItem(CK,JSON.stringify({apiUrl:API_URL,sheetId:SHEET_ID}))}catch(e){}};
-const msg=t=>$('msg').textContent=t||'';
-const safe=v=>String(v).replace(/^[=+\-@]+/,'');
-const two=n=>String(n).padStart(2,'0');
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
+let list = [], team = new Map(), hist = [];
+let feeCache = null;
+let currentTeams = null; // [[đỏ], [xanh]]
+let activeFilter = 'all';
+let API_URL = DEFAULT_API_URL, SHEET_ID = DEFAULT_SHEET_ID;
+let AUTH_TOKEN = '', currentUser = null, currentEditor = null;
+let kqResetTimer = null, toastTimer = null;
+let lastWarnText = '';
 
-function extractSheetId(raw){
-  const s=String(raw||'').trim();
-  const m=s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-  if(m)return m[1];
-  if(/^[a-zA-Z0-9-_]{20,}$/.test(s))return s;
+// Load local data
+try {
+  list = JSON.parse(localStorage.getItem(K)) || (JSON.parse(localStorage.getItem('chia-doi-v1')) || []).map(p => ({...p, p: p.p < 2 ? 0 : 1}));
+} catch (e) {}
+try {
+  if (!localStorage.getItem('chia-doi-seed')) {
+    'Tùng,A Châu,Tuấn Hìu,Đức,A Khiêm,Huy Tom,Sáng,Tước,Cường,Liêm,Thực,Nùn,Trang,Hai,Long,Hưng,Ngỗng,Huy B,Tuấn bé,A Trường,An,Vũ,A Hưng'
+      .split(',').forEach(n => { if (!list.some(q => q.n === n)) list.push({n, p:1, t:1, on:true}); });
+    localStorage.setItem(K, JSON.stringify(list));
+    localStorage.setItem('chia-doi-seed', '1');
+  }
+} catch (e) {}
+try {
+  if (!localStorage.getItem('chia-doi-2nhom')) {
+    const chosen = list.some(p => p.t !== 2);
+    list.forEach(p => p.t = chosen ? Math.min(p.t, 2) : 1);
+    localStorage.setItem(K, JSON.stringify(list));
+    localStorage.setItem('chia-doi-2nhom', '1');
+  }
+} catch (e) {}
+try { hist = JSON.parse(localStorage.getItem(HK)) || []; } catch (e) {}
+try { feeCache = JSON.parse(localStorage.getItem(FK) || 'null'); } catch (e) {}
+try {
+  const c = JSON.parse(localStorage.getItem(CK) || '{}');
+  if (c.apiUrl) API_URL = String(c.apiUrl).trim();
+  if (c.sheetId) SHEET_ID = String(c.sheetId).trim();
+} catch (e) {}
+try {
+  const a = JSON.parse(localStorage.getItem(TK) || '{}');
+  AUTH_TOKEN = String(a.token || '');
+  currentUser = a.user || null;
+} catch (e) {}
+
+// Helpers
+const save = () => { try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} };
+const saveHist = () => { try { localStorage.setItem(HK, JSON.stringify(hist)); } catch (e) {} };
+const saveFeeCache = () => {
+  try {
+    if (feeCache) localStorage.setItem(FK, JSON.stringify(feeCache));
+    else localStorage.removeItem(FK);
+  } catch (e) {}
+};
+const saveCfg = () => { try { localStorage.setItem(CK, JSON.stringify({apiUrl: API_URL, sheetId: SHEET_ID})); } catch (e) {} };
+const saveAuth = () => {
+  try {
+    if (AUTH_TOKEN && currentUser) localStorage.setItem(TK, JSON.stringify({token: AUTH_TOKEN, user: currentUser}));
+    else localStorage.removeItem(TK);
+  } catch (e) {}
+};
+const safe = v => String(v).replace(/^[=+\-@]+/, '');
+const two = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + two(d.getMonth()+1) + '-' + two(d.getDate()); };
+const fmtDay = d => {
+  const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : String(d || '');
+};
+const fmtMonth = ym => {
+  const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+  return m ? m[2] + '/' + m[1] : String(ym || '');
+};
+const fmtMonthShort = ym => {
+  const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+  return m ? 'T' + m[2] : '';
+};
+const vnd = v => Number(v || 0).toLocaleString('vi-VN') + 'đ';
+const canEdit = () => !!(currentUser && (currentUser.role === 'admin' || currentUser.role === 'editor'));
+const isAdmin = () => !!(currentUser && currentUser.role === 'admin');
+
+function showToast(text, isErr = false) {
+  const el = $('toast');
+  el.textContent = text;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+function msg(t, type = '') {
+  const bar = $('status-bar');
+  if (!t) { bar.hidden = true; $('msg').textContent = ''; return; }
+  bar.hidden = false;
+  bar.className = 'status-bar' + (type === 'err' ? ' is-err' : type === 'ok' ? ' is-ok' : '');
+  $('msg').textContent = t;
+}
+$('msg-close').onclick = () => msg('');
+
+function extractSheetId(raw) {
+  const s = String(raw || '').trim();
+  const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if (m) return m[1];
   return s;
 }
-function updateStatus(){
-  const el=$('api-status');
-  if(API_URL&&SHEET_ID)el.innerHTML='<span class="ok">✓ Đã cấu hình</span> — Sheet ID: '+SHEET_ID.slice(0,8)+'…';
-  else if(API_URL)el.textContent='Đã có Web App — còn thiếu link Sheet của bạn';
-  else el.textContent='Chưa cấu hình — vẫn dùng local được';
+
+/* ===== THEME ===== */
+function applyTheme(t) {
+  if (t === 'dark' || t === 'light') {
+    document.documentElement.setAttribute('data-theme', t);
+    $('theme-btn').textContent = t === 'dark' ? '☀️' : '🌙';
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    $('theme-btn').textContent = prefersDark ? '☀️' : '🌙';
+  }
 }
-$('day').value=today();
-$('api-url').value=API_URL;
-$('sheet-url').value=SHEET_ID?(SHEET_ID.startsWith('http')?SHEET_ID:'https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/edit'):'';
-updateStatus();
+applyTheme(localStorage.getItem(THK) || '');
+$('theme-btn').onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const isDark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const next = isDark ? 'light' : 'dark';
+  localStorage.setItem(THK, next);
+  applyTheme(next);
+};
+
+/* ===== TABS ===== */
+function switchTab(name) {
+  if (name === 'admin' && !canEdit()) name = 'match';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.hidden = p.id !== 'tab-' + name);
+}
+document.querySelectorAll('.tab-btn').forEach(b => {
+  b.onclick = () => switchTab(b.dataset.tab);
+});
+
+/* ===== AUTH UI ===== */
+function renderEditorSummary() {
+  const el = $('cur-editor');
+  if (!el) return;
+  if (currentEditor && currentEditor.username) {
+    el.textContent = (currentEditor.name || currentEditor.username) + ' (@' + currentEditor.username + ')';
+    if (!$('ed-user').value) $('ed-user').value = currentEditor.username;
+    if (!$('ed-name').value) $('ed-name').value = currentEditor.name || '';
+  } else {
+    el.textContent = 'Chưa thiết lập';
+  }
+}
+function applyAuthUI() {
+  const body = document.body;
+  body.classList.toggle('role-view', !canEdit());
+  body.classList.toggle('role-admin', isAdmin());
+
+  const pill = $('role-pill');
+  const btn = $('auth-btn');
+  if (isAdmin()) {
+    pill.textContent = '🛡 Admin';
+    pill.className = 'role-pill is-admin';
+    btn.textContent = 'Đăng xuất';
+    $('acct-summary').textContent = 'Đang đăng nhập: ' + (currentUser.name || currentUser.username) + ' (@' + currentUser.username + ') — Quyền Admin.';
+  } else if (canEdit()) {
+    pill.textContent = '✏️ ' + (currentUser.name || currentUser.username);
+    pill.className = 'role-pill is-editor';
+    btn.textContent = 'Đăng xuất';
+    $('acct-summary').textContent = 'Đang đăng nhập: ' + (currentUser.name || currentUser.username) + ' (@' + currentUser.username + ') — Quyền Người cập nhật.';
+  } else {
+    pill.textContent = '👁 Chỉ xem';
+    pill.className = 'role-pill';
+    btn.textContent = 'Đăng nhập';
+    $('acct-summary').textContent = '—';
+    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+    if (activeTab === 'admin') switchTab('match');
+  }
+  renderEditorSummary();
+  render();
+  if (currentTeams) showTeams(currentTeams, null, lastWarnText);
+}
+
+function openLogin(errText = '') {
+  $('login-err').hidden = !errText;
+  $('login-err').textContent = errText;
+  $('login-modal').hidden = false;
+  setTimeout(() => ($('login-user').value ? $('login-pass') : $('login-user')).focus(), 40);
+}
+function closeLogin() { $('login-modal').hidden = true; $('login-pass').value = ''; }
+
+$('auth-btn').onclick = async () => {
+  if (!canEdit()) { openLogin(); return; }
+  if (!confirm('Đăng xuất khỏi tài khoản hiện tại?')) return;
+  try { await api('logout'); } catch (e) {}
+  AUTH_TOKEN = ''; currentUser = null; currentEditor = null;
+  saveAuth(); applyAuthUI();
+  showToast('Đã chuyển sang chế độ Chỉ xem.');
+};
+$('login-cancel').onclick = closeLogin;
+$('login-modal').onclick = e => { if (e.target === $('login-modal')) closeLogin(); };
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('login-modal').hidden) closeLogin(); });
+$('toggle-pw').onclick = () => {
+  const inp = $('login-pass');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+};
+
+$('login-form').onsubmit = async e => {
+  e.preventDefault();
+  const username = $('login-user').value.trim();
+  const password = $('login-pass').value;
+  $('login-submit').disabled = true;
+  $('login-submit').textContent = 'Đang xác thực…';
+  $('login-err').hidden = true;
+  try {
+    const j = await api('login', { username, password });
+    AUTH_TOKEN = j.token;
+    currentUser = j.user;
+    saveAuth();
+    closeLogin();
+    applyAuthUI();
+    showToast('Xin chào ' + (currentUser.name || currentUser.username) + '!');
+    if (isAdmin()) refreshEditorInfo();
+  } catch (err) {
+    $('login-err').textContent = err.message;
+    $('login-err').hidden = false;
+  } finally {
+    $('login-submit').disabled = false;
+    $('login-submit').textContent = 'Đăng nhập';
+  }
+};
 
 /* ===== API ===== */
-async function api(action, data={}){
-  if(!API_URL)throw new Error('Chưa dán link Web App');
-  if(action!=='ping'&&!SHEET_ID)throw new Error('Chưa dán link Google Sheet');
-  const isGet=['ping','getPlayers','getMatch','listMatches','info'].includes(action);
-  let url=API_URL+(API_URL.includes('?')?'&':'?')+'action='+encodeURIComponent(action);
-  if(SHEET_ID)url+='&sheetId='+encodeURIComponent(SHEET_ID);
-  if(action==='getMatch'&&data.day)url+='&day='+encodeURIComponent(data.day);
-  const opts=isGet?{method:'GET'}:{
-    method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body:JSON.stringify(Object.assign({action,sheetId:SHEET_ID},data))
+async function api(action, data = {}) {
+  if (!API_URL) throw new Error('Chưa có link Web App');
+  const noSheet = ['ping', 'login', 'me', 'logout', 'changePassword', 'getEditor', 'setEditor'];
+  if (!noSheet.includes(action) && !SHEET_ID) throw new Error('Chưa có link Google Sheet');
+
+  const isGet = ['ping', 'getPlayers', 'getMatch', 'listMatches', 'info', 'getFees'].includes(action);
+  let url = API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=' + encodeURIComponent(action);
+  if (SHEET_ID && !noSheet.includes(action)) url += '&sheetId=' + encodeURIComponent(SHEET_ID);
+  if (action === 'getMatch' && data.day) url += '&day=' + encodeURIComponent(data.day);
+
+  const payload = Object.assign({ action, sheetId: SHEET_ID }, data);
+  if (AUTH_TOKEN) payload.token = AUTH_TOKEN;
+
+  const opts = isGet ? { method: 'GET' } : {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
   };
-  const r=await fetch(url,opts);
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const j=await r.json();
-  if(j&&j.ok===false)throw new Error(j.error||'Lỗi server');
+
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  if (j && j.ok === false) {
+    if (j.authError && action !== 'login') {
+      AUTH_TOKEN = ''; currentUser = null; currentEditor = null;
+      saveAuth(); applyAuthUI();
+      if (action !== 'me') openLogin(j.error || 'Vui lòng đăng nhập lại.');
+    }
+    throw new Error(j.error || 'Lỗi server');
+  }
   return j;
 }
 
-$('save-cfg').onclick=()=>{
-  API_URL=$('api-url').value.trim().split('#')[0];
-  SHEET_ID=extractSheetId($('sheet-url').value);
-  if(API_URL&&!API_URL.includes('script.google.com')){msg('Web App phải là link script.google.com');return}
-  saveCfg();updateStatus();
-  msg(API_URL&&SHEET_ID?'Đã lưu. Bấm Kiểm tra kết nối.':API_URL?'Đã lưu Web App — còn thiếu Sheet.':'Đã xóa cấu hình.');
-};
-$('test-api').onclick=async()=>{
-  msg('Đang kiểm tra…');
-  try{
-    const ping=await api('ping');
-    if(!SHEET_ID){msg('Web App OK (v'+((ping&&ping.version)||'?')+'). Owner: '+(ping.owner||'')+' — hãy dán link Sheet & Share cho email này.');return}
-    const info=await api('info');
-    msg('✓ Kết nối OK — Sheet: "'+(info.title||'')+'" | Script v'+(ping.version||'')+' | Owner: '+(ping.owner||''));
-  }catch(e){msg('Lỗi: '+e.message)}
-};
-
-/* ===== Players UI ===== */
-function render(){
-  $('list').textContent='';
-  if(!list.length)$('list').innerHTML='<li><small>Chưa có cầu thủ.</small></li>';
-  list.forEach((p,i)=>{
-    const li=document.createElement('li'),l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span'),ps=document.createElement('select'),ts=document.createElement('input'),tl=document.createElement('label'),x=document.createElement('button');
-    c.type='checkbox';c.checked=p.on;c.onchange=()=>{p.on=c.checked;save();count();$('out').textContent=''};
-    s.textContent=(i+1)+'. '+p.n;l.append(c,s);
-    P.forEach((v,k)=>ps.add(new Option(v,k)));ts.type='checkbox';tl.className='g';tl.append(ts,'Nhóm 1');
-    ps.value=p.p;ts.checked=p.t===1;
-    ps.onchange=ts.onchange=()=>{p.p=+ps.value;p.t=ts.checked?1:2;save();$('out').textContent=''};
-    x.textContent='✕';x.onclick=()=>{if(x.textContent==='✕'){x.textContent='Xóa thật?';return}list.splice(i,1);save();render()};
-    li.append(l,ps,tl,x);$('list').append(li)});
-  count();
-}
-const count=()=>$('count').textContent=list.filter(p=>p.on).length+'/'+list.length+' người';
-function put(n,p,t){n=n.trim();if(!n)return;const o={n,p,t,on:true},i=list.findIndex(q=>q.n===n);i<0?list.push(o):list[i]=o}
-$('add').onclick=()=>{put($('name').value,$('pos').selectedIndex,+$('tier').value);$('name').value='';save();render()};
-$('all').onclick=()=>{list.forEach(p=>p.on=true);save();render()};
-$('none').onclick=()=>{list.forEach(p=>p.on=false);save();render()};
-$('imp').onclick=()=>{$('bulk').value.split('\n').forEach(r=>{const [n,v='',t]=r.split(',').map(s=>s.trim());if(!n)return;put(n,pos(v),+t>1?2:1)});save();render()};
-$('exp').onclick=()=>{$('bulk').value=list.map(p=>[p.n,P[p.p],p.t].join(', ')).join('\n')};
-
-$('sync-players').onclick=async()=>{
-  msg('Đang tải danh sách…');
-  try{
-    const j=await api('getPlayers');
-    const was=new Map(list.map(p=>[p.n,p.on]));
-    if(!j.players?.length){msg('Sheet chưa có cầu thủ (tab Players).');return}
-    list=j.players.map(x=>({n:x.n,p:pos(x.p),t:x.t>1?2:1,on:was.get(x.n)??true}));
-    save();render();msg('Đã tải '+list.length+' cầu thủ từ Sheet.');
-  }catch(e){msg(e.message)}
-};
-$('push-players').onclick=async()=>{
-  msg('Đang đẩy danh sách…');
-  try{
-    const j=await api('savePlayers',{players:list.map(p=>({n:p.n,p:P[p.p],t:p.t}))});
-    msg('✓ Đã lưu '+j.count+' cầu thủ lên Sheet.');
-  }catch(e){msg(e.message)}
-};
-
-/* ===== Split ===== */
-function cost(A,B){
-  const f=(T,g)=>T.filter(g).length, str=T=>T.reduce((s,p)=>s+4-p.t,0);
-  let c=Math.abs(str(A)-str(B))*10;
-  P.forEach((_,i)=>c+=Math.abs(f(A,p=>p.p===i)-f(B,p=>p.p===i))*8);
-  [1,2,3].forEach(t=>c+=Math.abs(f(A,p=>p.t===t)-f(B,p=>p.t===t))*3);
-  [A,B].forEach(T=>c+=(Math.max(0,2-f(T,p=>p.p===0))+Math.max(0,1-f(T,p=>p.p===2)))*1000);
-  return c;
-}
-function split(players){
-  let best=1e9,found=[];const h=Math.ceil(players.length/2);
-  for(let r=0;r<300;r++){
-    const s=[...players];
-    for(let i=s.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[s[i],s[j]]=[s[j],s[i]]}
-    const A=s.slice(0,h),B=s.slice(h);let c=cost(A,B),better=true;
-    while(better){better=false;
-      for(let i=0;i<A.length;i++)for(let j=0;j<B.length;j++){
-        [A[i],B[j]]=[B[j],A[i]];const d=cost(A,B);
-        if(d<c){c=d;better=true}else[A[i],B[j]]=[B[j],A[i]];
-      }}
-    if(c<best){best=c;found=[]}
-    if(c===best)found.push([A,B]);
-  }
-  const pick=found[Math.random()*found.length|0];
-  return Math.random()<.5?pick:[pick[1],pick[0]];
-}
-$('split').onclick=()=>{
-  const here=list.filter(p=>p.on),out=$('out');out.textContent='';
-  if(here.length<2){out.textContent='Hãy tích ít nhất 2 người.';return}
-  const nt=here.filter(p=>p.p===0).length,ng=here.filter(p=>p.p===2).length;
-  if(nt<4||ng<2){const w=document.createElement('p');w.textContent='Chưa đủ 2 thủ/đội & 1 giữa/đội (có '+nt+' thủ, '+ng+' giữa). Vẫn chia cân nhất có thể.';out.append(w)}
-  show(split(here),null,out.innerHTML);out.scrollIntoView();
-};
-function show(teams,pick,warn){
-  const out=$('out');out.innerHTML=warn||'';let text='';team=new Map();
-  const tip=document.createElement('p');tip.textContent=pick?'Chạm người ở đội kia để đổi với '+pick.p.n+'.':'Muốn đổi: chạm một tên mỗi đội.';out.append(tip);
-  teams.forEach((T,k)=>{
-    T.sort((a,b)=>[0,2,1][a.p]-[0,2,1][b.p]||a.t-b.t);
-    T.forEach(p=>team.set(p.n,k?'Xanh':'Đỏ'));
-    const title=(k?'Đội xanh':'Đội đỏ')+' ('+T.length+' người, '+T.reduce((s,p)=>s+4-p.t,0)+' điểm)';
-    const d=document.createElement('div');d.className='team'+(k?' b':'');
-    const h=document.createElement('strong');h.textContent=title;d.append(h);text+=title+'\n';
-    T.forEach(p=>{const r=document.createElement('button'),line=p.n+' ('+P[p.p]+', nhóm '+p.t+')';r.className='pl';r.textContent=line;r.setAttribute('aria-pressed',!!pick&&pick.p===p);
-      r.onclick=()=>{
-        if(!pick||pick.p===p)return show(teams,pick?null:{p,k},warn);
-        if(pick.k===k)return show(teams,{p,k},warn);
-        teams[pick.k][teams[pick.k].indexOf(pick.p)]=p;T[T.indexOf(p)]=pick.p;show(teams,null,warn)};
-      d.append(r);text+='- '+line+'\n'});
-    out.append(d);text+='\n';
-  });
-  const c=document.createElement('button');c.className='main';c.textContent='Sao chép để gửi nhóm';
-  c.onclick=()=>navigator.clipboard.writeText(text).then(()=>c.textContent='Đã sao chép',()=>{$('bulk').value=text;c.textContent='Kết quả ở ô cuối trang'});
-  out.append(c);
+async function refreshEditorInfo() {
+  if (!isAdmin()) return;
+  try {
+    const j = await api('getEditor');
+    currentEditor = j.editor || null;
+    renderEditorSummary();
+  } catch (e) {}
 }
 
-function load(data,type){
-  if(!window.XLSX)throw new Error('Chưa tải được Excel reader');
-  const wb=XLSX.read(data,{type});
-  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
-  const was=new Map(list.map(p=>[p.n,p.on])),next=[];
-  rows.forEach((r,i)=>{
-    const n=String(r[0]??'').trim().normalize('NFC');
-    if(!n||(i===0&&/^(tên|họ|stt|name)/i.test(n)))return;
-    const t=+String(r[2]??'').replace(/\D/g,'');
-    const o={n,p:pos(r[1]??''),t:t>1?2:1,on:was.get(n)??true},j=next.findIndex(q=>q.n===n);
-    j<0?next.push(o):next[j]=o;
-  });
-  if(!next.length)throw new Error('File không có cầu thủ');
-  list=next;save();render();msg('Đã nhập '+next.length+' cầu thủ.');
-}
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{if(/\.csv$/i.test(f.name))load(await f.text(),'string');else load(await f.arrayBuffer(),'array')}catch(x){msg(x.message)}e.target.value=''};
-
-/* ===== Match persist ===== */
-function getLocal(day){return hist.find(h=>h.day===day)||null}
-function saveLocalMatch(day,result,rows){
-  const dataRows=rows[0]?.[0]==='Tên'?rows.slice(1):rows;
-  const i=hist.findIndex(h=>h.day===day);
-  const entry={day,result:result||'',rows:dataRows.map(r=>[...r]),savedAt:Date.now()};
-  if(i>=0){
-    if(hist[i].result&&result&&hist[i].result!==result)return false;
-    if(hist[i].result&&!result)entry.result=hist[i].result;
-    hist[i]=entry;
-  }else hist.push(entry);
-  hist.sort((a,b)=>b.day.localeCompare(a.day));
-  saveHist();return true;
-}
-function buildRows(result=''){
-  if(document.querySelector('.team')&&team.size){
-    return list.filter(p=>p.on).map(p=>[safe(p.n),P[p.p],p.t,team.get(p.n)||'',result]);
-  }
-  const loc=getLocal($('day').value);
-  if(loc?.rows?.length)return loc.rows.map(r=>{const x=[...r];if(result)x[4]=result;return x});
-  return null;
-}
-async function persistMatch(day,result,rows){
-  saveLocalMatch(day,result,rows);
-  if(!API_URL||!SHEET_ID)return {local:true,sheet:false};
-  await api('saveMatch',{day,result,rows});
-  return {local:true,sheet:true};
-}
-
-$('save-lineup').onclick=async()=>{
-  if(!document.querySelector('.team'))return msg('Hãy chia đội trước.');
-  const day=$('day').value||today(), rows=buildRows('');
-  if(!rows)return msg('Không có đội hình.');
-  msg('Đang lưu…');
-  try{
-    const r=await persistMatch(day,'',rows);
-    msg(r.sheet?'✓ Đã lưu đội hình '+day+' lên Sheet.':'✓ Lưu local (chưa cấu hình Sheet).');
-  }catch(e){msg('Local OK. Sheet: '+e.message)}
-};
-
-document.querySelectorAll('[data-kq]').forEach(btn=>btn.onclick=async()=>{
-  const kq=btn.dataset.kq, day=$('day').value||today();
-  if(btn.textContent===kq){btn.textContent='Chốt '+kq+'?';return}
-  btn.textContent=kq;
-  const old=getLocal(day);
-  if(old?.result){msg('Ngày '+day+' đã chốt: '+old.result);return}
-  let rows=buildRows(kq);
-  if(!rows&&old?.rows?.length)rows=old.rows.map(r=>{const x=[...r];x[4]=kq;return x});
-  if(!rows){msg('Chưa có đội hình.');return}
-  rows.forEach(r=>r[4]=kq);
-  msg('Đang chốt…');
-  try{
-    const r=await persistMatch(day,kq,rows);
-    msg('✓ Chốt '+day+': '+kq+(r.sheet?' (Sheet)':' (local)'));
-  }catch(e){msg('Local OK. Sheet: '+e.message)}
-});
-
-$('view').onclick=async()=>{
-  const day=$('day').value;msg('Đang tìm…');
-  const loc=getLocal(day);
-  if(loc?.rows?.length){applyRows(loc.rows,loc.result);msg('Đội '+day+(loc.result?'. KQ: '+loc.result:'')+' (local)');return}
-  try{
-    const j=await api('getMatch',{day});
-    applyRows(j.rows,j.result);saveLocalMatch(day,j.result,j.rows);
-    msg('Đội '+day+(j.result?'. KQ: '+j.result:'')+' (Sheet)');
-  }catch(e){msg(e.message)}
-};
-function applyRows(rows,result){
-  list.forEach(p=>p.on=false);
-  const teams=[[],[]];
-  rows.forEach(r=>{
-    const n=String(r[0]||'').trim().normalize('NFC');if(!n)return;
-    let o=list.find(q=>q.n===n);if(!o){o={n,p:1,t:1,on:false};list.push(o)}
-    o.p=pos(r[1]);o.t=+r[2]>1?2:1;o.on=!!r[3];
-    if(r[3]==='Đỏ')teams[0].push(o);else if(r[3]==='Xanh')teams[1].push(o);
-  });
-  save();render();
-  if(teams[0].length||teams[1].length)show(teams,null,'');
-  $('out').scrollIntoView();
-}
-
-function calcFee(){
-  const owe=new Map();let games=0;
-  hist.forEach(h=>{
-    if(!h.result||h.result==='Hòa')return;
-    games++;
-    const lose=h.result==='Đỏ thắng'?'Xanh':h.result==='Xanh thắng'?'Đỏ':'';
-    if(!lose)return;
-    (h.rows||[]).forEach(r=>{
-      const n=String(r[0]||'').trim().normalize('NFC');
-      if(n&&r[3]===lose)owe.set(n,(owe.get(n)||0)+1);
-    });
-  });
-  return {owe,games};
-}
-function showFee(owe,games,source){
-  $('money').textContent='';
-  if(!games){msg('Chưa có trận chốt kết quả.');return}
-  const vnd=v=>v.toLocaleString('vi-VN')+'đ';
-  let total=0;
-  const lines=[...owe].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0],'vi'))
-    .map(([n,c])=>{total+=c*FEE_PER_LOSS;return n+': '+c+' trận thua → '+vnd(c*FEE_PER_LOSS)});
-  lines.push('────────────────','Tổng cộng: '+vnd(total)+' ('+games+' trận)');
-  const text='📊 Phí thua'+(source?' – '+source:'')+'\n'+lines.join('\n');
-  const d=document.createElement('div');d.style.whiteSpace='pre-line';d.style.marginTop='8px';d.textContent=text;
-  const c=document.createElement('button');c.className='main';c.textContent='Sao chép bảng phí';
-  c.onclick=()=>navigator.clipboard.writeText(text).then(()=>c.textContent='Đã sao chép ✓',()=>{$('bulk').value=text});
-  $('money').append(d,c);msg('Đã tính phí ('+games+' trận).');
-}
-$('fee').onclick=async()=>{
-  $('money').textContent='';
-  if(API_URL&&SHEET_ID){
-    msg('Đang tải lịch sử Sheet…');
-    try{
-      const j=await api('listMatches');
-      (j.matches||[]).forEach(m=>{
-        if(!m.result)return;
-        const i=hist.findIndex(h=>h.day===m.day);
-        const entry={day:m.day,result:m.result,rows:m.rows,savedAt:Date.now()};
-        if(i>=0)hist[i]=entry;else hist.push(entry);
-      });
-      hist.sort((a,b)=>b.day.localeCompare(a.day));saveHist();
-    }catch(e){}
-  }
-  const {owe,games}=calcFee();
-  showFee(owe,games,API_URL&&SHEET_ID?'Sheet+local':'local');
-};
-$('clear-hist').onclick=()=>{
-  if(!confirm('Xóa lịch sử local? (Sheet không bị xóa)'))return;
-  hist=[];saveHist();$('money').textContent='';msg('Đã xóa local.');
-};
-
-render();
-</script>
-
-<script>
-/* PWA install + service worker */
-let deferredPrompt=null;
-const banner=document.getElementById('install-banner');
-const installBtn=document.getElementById('install-btn');
-window.addEventListener('beforeinstallprompt',(e)=>{
-  e.preventDefault(); deferredPrompt=e;
-  if(banner) banner.classList.add('show');
-});
-if(installBtn){
-  installBtn.onclick=async()=>{
-    if(!deferredPrompt){
-      alert('Trên iPhone: bấm Share → Thêm vào Màn hình chính.\nTrên Android Chrome: menu ⋮ → Cài đặt ứng dụng.');
-      return;
+async function refreshFeesSilent() {
+  if (!API_URL || !SHEET_ID) return;
+  try {
+    const rf = await api('getFees');
+    if (rf && rf.ok) {
+      feeCache = rf;
+      saveFeeCache();
+      renderFeeFromHist();
     }
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt=null;
-    if(banner) banner.classList.remove('show');
-  };
+  } catch (e) {}
 }
-window.addEventListener('appinstalled',()=>{ if(banner) banner.classList.remove('show'); });
 
-if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+/* ===== CONFIG ===== */
+function updateStatus() {
+  const el = $('api-status');
+  el.textContent = '';
+  if (API_URL && SHEET_ID) {
+    const s = document.createElement('span');
+    s.className = 'ok';
+    s.textContent = '✓ Đã cấu hình';
+    el.append(s, ' — Sheet ID: ' + SHEET_ID.slice(0, 10) + '…');
+  } else if (API_URL) {
+    el.textContent = 'Đã có Web App — còn thiếu link Sheet.';
+  } else {
+    el.textContent = 'Chưa cấu hình — đang dùng dữ liệu local.';
+  }
+}
+$('day').value = today();
+const syncDayLabel = () => { $('day-display').textContent = fmtDay($('day').value); };
+$('day').onchange = syncDayLabel;
+syncDayLabel();
+
+$('api-url').value = API_URL;
+$('sheet-url').value = SHEET_ID ? (SHEET_ID.startsWith('http') ? SHEET_ID : 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit') : '';
+updateStatus();
+
+$('save-cfg').onclick = () => {
+  if (!isAdmin()) return;
+  API_URL = $('api-url').value.trim().split('#')[0];
+  SHEET_ID = extractSheetId($('sheet-url').value);
+  if (API_URL && !API_URL.includes('script.google.com')) { msg('Web App phải là link script.google.com', 'err'); return; }
+  saveCfg(); updateStatus();
+  showToast('Đã lưu cấu hình.');
+};
+$('test-api').onclick = async () => {
+  msg('Đang kiểm tra kết nối…');
+  try {
+    const ping = await api('ping');
+    if (!SHEET_ID) { msg('Web App OK (v' + (ping.version || '?') + ') — còn thiếu link Sheet.', 'ok'); return; }
+    const info = await api('info');
+    msg(
+      '✓ OK — "' + (info.title || '') + '" | ' +
+      (info.playersCount || 0) + ' cầu thủ | ' +
+      (info.matchTabsCount || 0) + '/' + (info.maxMatchTabs || 30) + ' tab trận | ' +
+      'Lưu ' + (info.retentionMonths || 6) + 'T | v' + (ping.version || '?'),
+      'ok'
+    );
+  } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
+};
+
+/* ===== ADMIN ACCOUNT ACTIONS ===== */
+$('btn-change-pw').onclick = async () => {
+  if (!canEdit()) return;
+  const oldPassword = $('my-old-pw').value;
+  const newPassword = $('my-new-pw').value;
+  if (!oldPassword || newPassword.length < 4) return msg('Nhập mật khẩu hiện tại và mật khẩu mới (≥ 4 ký tự).', 'err');
+  try {
+    await api('changePassword', { oldPassword, newPassword });
+    $('my-old-pw').value = ''; $('my-new-pw').value = '';
+    showToast('✓ Đã đổi mật khẩu.');
+    msg('✓ Đã đổi mật khẩu thành công.', 'ok');
+  } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
+};
+
+$('btn-set-editor').onclick = async () => {
+  if (!isAdmin()) return;
+  const username = $('ed-user').value.trim().toLowerCase();
+  const displayName = $('ed-name').value.trim();
+  const password = $('ed-pass').value;
+  if (!username) return msg('Vui lòng nhập tên đăng nhập cho user được chỉ định.', 'err');
+  try {
+    const j = await api('setEditor', { username, displayName, password });
+    currentEditor = j.editor;
+    $('ed-pass').value = '';
+    renderEditorSummary();
+    showToast('✓ Đã lưu user @' + j.editor.username);
+    msg('✓ User được chỉ định hiện tại: ' + j.editor.name + ' (@' + j.editor.username + ').', 'ok');
+  } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
+};
+
+/* ===== PLAYERS UI ===== */
+function updateKPIs() {
+  $('kpi-total').textContent = list.length;
+  $('kpi-on').textContent = list.filter(p => p.on).length;
+  $('kpi-gk').textContent = list.filter(p => p.on && p.p === 0).length;
+  $('kpi-mid').textContent = list.filter(p => p.on && p.p === 2).length;
+  $('count').textContent = list.filter(p => p.on).length + '/' + list.length + ' có mặt';
+}
+function posBadgeClass(pIdx) { return pIdx === 0 ? 'b-gk' : pIdx === 2 ? 'b-mid' : 'b-fw'; }
+
+function render() {
+  const ul = $('list');
+  ul.textContent = '';
+  const q = ($('search')?.value || '').trim().toLowerCase();
+  const editable = canEdit();
+
+  const indexed = list.map((p, i) => ({ p, i })).filter(({ p }) => {
+    if (q && !p.n.toLowerCase().includes(q)) return false;
+    if (activeFilter === 'on') return p.on;
+    if (activeFilter === '0' || activeFilter === '1' || activeFilter === '2') return String(p.p) === activeFilter;
+    return true;
   });
-}
-</script>
 
-</body>
-</html>
+  if (!indexed.length) {
+    const li = document.createElement('li');
+    li.className = 'muted';
+    li.style.padding = '16px 4px';
+    li.style.textAlign = 'center';
+    li.textContent = list.length ? 'Không tìm thấy cầu thủ phù hợp.' : 'Chưa có cầu thủ.';
+    ul.append(li);
+  } else {
+    indexed.forEach(({ p, i }) => {
+      const li = document.createElement('li');
+      li.className = 'player-item';
+
+      const main = document.createElement('label');
+      main.className = 'p-main';
+      if (editable) {
+        const c = document.createElement('input');
+        c.type = 'checkbox';
+        c.checked = !!p.on;
+        c.onchange = () => { p.on = c.checked; save(); updateKPIs(); };
+        main.append(c);
+      }
+      const idx = document.createElement('span');
+      idx.className = 'p-idx';
+      idx.textContent = (i + 1) + '.';
+      const nm = document.createElement('span');
+      nm.className = 'p-name';
+      nm.textContent = p.n;
+      main.append(idx, nm);
+
+      const ctrls = document.createElement
