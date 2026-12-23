@@ -1461,6 +1461,7 @@ $('push-players').onclick = async () => {
   msg('Đang đẩy danh sách lên Sheet…');
   try {
     const j = await api('savePlayers', { players: list.map(p => ({ n: p.n, p: P[p.p], t: p.t })) });
+    await refreshFeesSilent();
     msg('✓ Đã lưu ' + j.count + ' cầu thủ lên Sheet (giữ nguyên cột công nợ).', 'ok');
     showToast('✓ Đã lưu ' + j.count + ' cầu thủ.');
   } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
