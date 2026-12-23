@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chia đội bóng</title>
+<title>Quản lý đội bóng</title>
 
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#15803d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Chia đội">
+<meta name="apple-mobile-web-app-title" content="Quản lý đội bóng">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 
-<meta name="description" content="Chia đội bóng cân bằng, chốt kết quả, lưu 6 tháng & công nợ tự động.">
+<meta name="description" content="Quản lý đội bóng, theo dõi đội hình và thống kê trận đấu.">
 
 <style>
 :root{
@@ -646,8 +646,8 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
     <div class="brand">
       <div class="brand-ico">⚽</div>
       <div>
-        <h1>Chia đội bóng</h1>
-        <p>SVHUBT • Lưu 6 tháng + Công nợ • Phí thua 20.000đ</p>
+        <h1>Quản lý đội bóng</h1>
+        <p id="hero-sub" class="edit-only"></p>
       </div>
     </div>
     <div class="hero-actions">
@@ -681,10 +681,10 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
       <div class="row">
         <input type="date" id="day" class="grow" aria-label="Chọn ngày">
         <button type="button" class="btn btn-primary" id="view">Xem đội ngày này</button>
-        <button type="button" class="btn" id="refresh-all" title="Tải dữ liệu mới nhất từ Google Sheet">↻</button>
+        <button type="button" class="btn" id="refresh-all" title="Tải dữ liệu mới nhất">↻</button>
       </div>
       <div id="recent-wrap" style="margin-top:10px" hidden>
-        <div class="muted" style="font-size:12px;font-weight:600">Các trận gần đây trên Sheet (6 tháng):</div>
+        <div class="muted" style="font-size:12px;font-weight:600">Các trận gần đây<span class="edit-only"> trên Sheet (6 tháng)</span>:</div>
         <div id="recent-days" class="chips"></div>
       </div>
     </div>
@@ -763,19 +763,19 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
       <div class="kpi"><div class="kpi-val danger" id="fee-due">0đ</div><div class="kpi-lbl">Còn phải đóng</div></div>
       <div class="kpi"><div class="kpi-val" id="fee-incurred">0đ</div><div class="kpi-lbl">Tổng phát sinh</div></div>
       <div class="kpi"><div class="kpi-val teal" id="fee-paid">0đ</div><div class="kpi-lbl">Đã thu</div></div>
-      <div class="kpi"><div class="kpi-val accent" id="fee-games">0</div><div class="kpi-lbl">Trận chốt (6T)</div></div>
+      <div class="kpi"><div class="kpi-val accent" id="fee-games">0</div><div class="kpi-lbl">Trận chốt<span class="edit-only"> (6T)</span></div></div>
     </div>
 
     <div class="card">
       <div class="card-title">
-        <span>Bảng tổng hợp công nợ (20.000đ/trận thua)</span>
+        <span id="fee-title">Bảng tổng hợp</span>
         <button type="button" class="btn btn-sm btn-primary" id="fee">↻ Cập nhật từ Sheet</button>
       </div>
-      <p id="fee-note" class="fee-note">Bao gồm nợ cũ (>6 tháng), các tháng trong 6 tháng gần nhất và trừ phần đã thu. Nhập tiền đã đóng tại cột <strong>Đã thu (đ)</strong> ở tab <strong>Công nợ</strong> trên Google Sheet.</p>
+      <p id="fee-note" class="fee-note edit-only" hidden></p>
       <div id="money">
         <div class="empty-state">
           <div class="big-ico">📊</div>
-          Bấm <strong>Cập nhật từ Sheet</strong> để xem bảng công nợ mới nhất.
+          Bấm <strong>Cập nhật từ Sheet</strong> để xem bảng tổng hợp mới nhất.
         </div>
       </div>
       <div class="edit-only" style="margin-top:12px">
@@ -1090,9 +1090,20 @@ function renderEditorSummary() {
   }
 }
 function applyAuthUI() {
+  const editable = canEdit();
   const body = document.body;
-  body.classList.toggle('role-view', !canEdit());
+  body.classList.toggle('role-view', !editable);
   body.classList.toggle('role-admin', isAdmin());
+
+  const heroSub = $('hero-sub');
+  if (heroSub) {
+    heroSub.textContent = editable ? 'SVHUBT • Lưu 6 tháng + Công nợ • Phí thua 20.000đ' : '';
+  }
+
+  const feeTitle = $('fee-title');
+  if (feeTitle) {
+    feeTitle.textContent = editable ? 'Bảng tổng hợp công nợ (20.000đ/trận thua)' : 'Bảng tổng hợp';
+  }
 
   const pill = $('role-pill');
   const btn = $('auth-btn');
@@ -1101,7 +1112,7 @@ function applyAuthUI() {
     pill.className = 'role-pill is-admin';
     btn.textContent = 'Đăng xuất';
     $('acct-summary').textContent = 'Đang đăng nhập: ' + (currentUser.name || currentUser.username) + ' (@' + currentUser.username + ') — Quyền Admin.';
-  } else if (canEdit()) {
+  } else if (editable) {
     pill.textContent = '✏️ ' + (currentUser.name || currentUser.username);
     pill.className = 'role-pill is-editor';
     btn.textContent = 'Đăng xuất';
@@ -1119,6 +1130,7 @@ function applyAuthUI() {
   renderEditorSummary();
   syncCfgInputs();
   render();
+  renderFeeFromHist();
   if (currentTeams) showTeams(currentTeams, null, lastWarnText);
 }
 
@@ -1907,6 +1919,8 @@ function calcFee() {
 
 function renderFeeFromHist() {
   const box = $('money');
+  const noteEl = $('fee-note');
+  const editable = canEdit();
   box.textContent = '';
 
   if (feeCache && Array.isArray(feeCache.items)) {
@@ -1920,13 +1934,22 @@ function renderFeeFromHist() {
     $('fee-incurred').textContent = vnd(feeCache.totalIncurred || 0);
     $('fee-paid').textContent = vnd(feeCache.totalPaid || 0);
     $('fee-games').textContent = feeCache.games || 0;
-    $('fee-note').textContent =
-      'Cột "Cũ/khác" gồm nợ chốt (>6T) + các tháng trong 6 tháng' + midNote +
-      '. So sánh ' + pShort + ' (' + pFull + ') và ' + cShort + ' (' + cFull +
-      '). Để gạch nợ, nhập số tiền vào cột "Đã thu (đ)" tại tab Công nợ trên Google Sheet.';
+
+    if (noteEl) {
+      if (editable) {
+        noteEl.hidden = false;
+        noteEl.textContent =
+          'Cột "Cũ/khác" gồm nợ chốt (>6T) + các tháng trong 6 tháng' + midNote +
+          '. So sánh ' + pShort + ' (' + pFull + ') và ' + cShort + ' (' + cFull +
+          '). Để gạch nợ, nhập số tiền vào cột "Đã thu (đ)" tại tab Công nợ trên Google Sheet.';
+      } else {
+        noteEl.textContent = '';
+        noteEl.hidden = true;
+      }
+    }
 
     if (!feeCache.items.length) {
-      box.innerHTML = '<div class="empty-state"><div class="big-ico">📊</div>Chưa có công nợ phát sinh.</div>';
+      box.innerHTML = '<div class="empty-state"><div class="big-ico">📊</div>Chưa có dữ liệu tổng hợp.</div>';
       return;
     }
 
@@ -2042,26 +2065,33 @@ function renderFeeFromHist() {
       'Đã thu: ' + vnd(feeCache.totalPaid || 0),
       'Còn phải đóng: ' + vnd(feeCache.totalDue || 0)
     );
-    const text = '📊 Công nợ bóng đá (' + pShort + ' + ' + cShort + ' + nợ cũ)\n' + copyLines.join('\n');
+    const headerTxt = editable
+      ? '📊 Công nợ bóng đá (' + pShort + ' + ' + cShort + ' + nợ cũ)\n'
+      : '📊 Tổng hợp (' + pShort + ' + ' + cShort + ')\n';
+    const text = headerTxt + copyLines.join('\n');
     const cBtn = document.createElement('button');
     cBtn.type = 'button';
     cBtn.className = 'btn btn-primary btn-block';
     cBtn.style.marginTop = '12px';
-    cBtn.textContent = '📋 Sao chép bảng công nợ gửi nhóm';
+    cBtn.textContent = editable ? '📋 Sao chép bảng công nợ gửi nhóm' : '📋 Sao chép bảng tổng hợp';
     cBtn.onclick = () => navigator.clipboard.writeText(text)
-      .then(() => showToast('✓ Đã sao chép bảng công nợ.'), () => { $('bulk').value = text; showToast('Đã xuất ra ô sao lưu.'); });
+      .then(() => showToast('✓ Đã sao chép bảng tổng hợp.'), () => { if (editable) $('bulk').value = text; showToast('Không sao chép tự động được.', true); });
     box.append(cBtn);
     return;
   }
 
   // Fallback local nếu chưa lấy được action=getFees
+  if (noteEl) {
+    noteEl.textContent = '';
+    noteEl.hidden = true;
+  }
   const { owe, games } = calcFee();
   $('fee-games').textContent = games;
   $('fee-paid').textContent = '0đ';
   if (!games) {
     $('fee-due').textContent = '0đ';
     $('fee-incurred').textContent = '0đ';
-    box.innerHTML = '<div class="empty-state"><div class="big-ico">📊</div>Chưa có công nợ. Bấm <strong>Cập nhật từ Sheet</strong> để đồng bộ.</div>';
+    box.innerHTML = '<div class="empty-state"><div class="big-ico">📊</div>Chưa có dữ liệu. Bấm <strong>Cập nhật từ Sheet</strong> để đồng bộ.</div>';
     return;
   }
   const sorted = [...owe].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'vi'));
@@ -2071,7 +2101,9 @@ function renderFeeFromHist() {
   $('fee-incurred').textContent = vnd(total);
   const note = document.createElement('p');
   note.className = 'muted';
-  note.textContent = 'Đang hiển thị tạm từ lịch sử local. Bấm "Cập nhật từ Sheet" để xem đủ nợ cũ (>6T) & đã thu.';
+  note.textContent = editable
+    ? 'Đang hiển thị tạm từ lịch sử local. Bấm "Cập nhật từ Sheet" để xem đủ nợ cũ (>6T) & đã thu.'
+    : 'Đang hiển thị dữ liệu tạm. Bấm "Cập nhật từ Sheet" để đồng bộ.';
   box.append(note);
 }
 
@@ -2131,7 +2163,6 @@ $('clear-hist').onclick = () => {
 (async function init() {
   applyAuthUI();
   renderRecentDays();
-  renderFeeFromHist();
   if (!currentTeams) showTeams(null, null, '');
 
   if (AUTH_TOKEN && API_URL) {
