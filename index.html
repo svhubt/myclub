@@ -113,7 +113,8 @@ body{
 }
 
 /* Role visibility */
-body.role-view .edit-only{display:none !important}
+body:not(.role-auth) .auth-only{display:none !important}
+body:not(.role-edit) .edit-only{display:none !important}
 body:not(.role-admin) .admin-only{display:none !important}
 
 /* PWA banner */
@@ -191,6 +192,7 @@ body:not(.role-admin) .admin-only{display:none !important}
 }
 .role-pill.is-admin{background:#fef3c7;color:#92400e;border-color:#fde68a}
 .role-pill.is-editor{background:#dcfce7;color:#14532d;border-color:#bbf7d0}
+.role-pill.is-viewer{background:#dbeafe;color:#1e40af;border-color:#bfdbfe}
 .icon-btn,.hero-btn{
   background:rgba(255,255,255,.16);
   border:1px solid rgba(255,255,255,.28);
@@ -336,7 +338,7 @@ textarea{min-height:120px;resize:vertical}
 .status-bar.is-err{border-left-color:var(--danger);color:var(--danger)}
 .status-bar.is-ok{border-left-color:var(--pitch)}
 
-/* Chips (recent dates & filters) */
+/* Chips */
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{
   border:1px solid var(--line);
@@ -526,7 +528,7 @@ button.pl-row[aria-pressed="true"]{
 
 /* Fee table */
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.fee-table{width:100%;min-width:560px;border-collapse:collapse;margin-top:6px}
+.fee-table{width:100%;min-width:580px;border-collapse:collapse;margin-top:6px}
 .fee-table th,.fee-table td{
   padding:9px 7px;
   border-bottom:1px solid var(--line);
@@ -633,7 +635,7 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
 }
 </style>
 </head>
-<body class="role-view">
+<body>
 
 <div class="install-banner" id="install-banner">
   <span>📲 Cài app ra màn hình chính</span>
@@ -661,7 +663,7 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
   <nav class="tabs" role="tablist">
     <button type="button" class="tab-btn active" data-tab="match">📅 Trận đấu</button>
     <button type="button" class="tab-btn" data-tab="players">👥 Cầu thủ</button>
-    <button type="button" class="tab-btn" data-tab="fees">💰 Tính phí</button>
+    <button type="button" class="tab-btn auth-only" data-tab="fees">💰 Tính phí</button>
     <button type="button" class="tab-btn edit-only" data-tab="admin">⚙️ Quản lý</button>
   </nav>
 
@@ -757,8 +759,8 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
     <button type="button" class="btn btn-primary btn-block edit-only" id="split">⚡ Chia đội cân bằng & Lưu tab mới</button>
   </section>
 
-  <!-- TAB 3: TÍNH PHÍ -->
-  <section id="tab-fees" class="tab-panel" hidden>
+  <!-- TAB 3: TÍNH PHÍ (CHỈ HIỆN SAU KHI ĐĂNG NHẬP: admin / editor / viewer) -->
+  <section id="tab-fees" class="tab-panel auth-only" hidden>
     <div class="kpi-grid">
       <div class="kpi"><div class="kpi-val danger" id="fee-due">0đ</div><div class="kpi-lbl">Còn phải đóng</div></div>
       <div class="kpi"><div class="kpi-val" id="fee-incurred">0đ</div><div class="kpi-lbl">Tổng phát sinh</div></div>
@@ -768,14 +770,14 @@ ol.setup{padding-left:18px;font-size:13.5px;line-height:1.6;margin:8px 0}
 
     <div class="card">
       <div class="card-title">
-        <span id="fee-title">Bảng tổng hợp</span>
+        <span id="fee-title">Bảng tính phí</span>
         <button type="button" class="btn btn-sm btn-primary" id="fee">↻ Cập nhật từ Sheet</button>
       </div>
       <p id="fee-note" class="fee-note edit-only" hidden></p>
       <div id="money">
         <div class="empty-state">
           <div class="big-ico">📊</div>
-          Bấm <strong>Cập nhật từ Sheet</strong> để xem bảng tổng hợp mới nhất.
+          Đang chờ đồng bộ dữ liệu tính phí.
         </div>
       </div>
       <div class="edit-only" style="margin-top:12px">
@@ -817,6 +819,27 @@ Huy, Công, 2"></textarea>
         </div>
       </div>
       <button type="button" class="btn btn-primary" id="btn-change-pw" style="margin-top:10px">Đổi mật khẩu của tôi</button>
+    </div>
+
+    <!-- Quản lý 1 user xem chung cho cầu thủ nội bộ (CHỈ ADMIN) -->
+    <div class="card admin-only">
+      <div class="card-title">Tài khoản xem chung cho cầu thủ (chỉ xem Tính phí)</div>
+      <p class="card-sub">Hiện tại: <strong id="cur-viewer">Chưa thiết lập</strong>. Tài khoản này chỉ xem được bảng tính phí, không thể chỉnh sửa hay tự đổi mật khẩu.</p>
+      <div class="row">
+        <div class="field grow" style="margin-bottom:0">
+          <label for="vw-user">Tên đăng nhập</label>
+          <input id="vw-user" placeholder="vd: cauthu" autocapitalize="none">
+        </div>
+        <div class="field grow" style="margin-bottom:0">
+          <label for="vw-name">Tên hiển thị</label>
+          <input id="vw-name" placeholder="vd: Cầu thủ nội bộ">
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="vw-pass">Mật khẩu mới <small class="muted">(để trống nếu chỉ đổi tên hiển thị)</small></label>
+        <input type="password" id="vw-pass" placeholder="Tối thiểu 4 ký tự" autocomplete="new-password">
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-set-viewer">Lưu tài khoản xem chung</button>
     </div>
 
     <!-- Quản lý 1 user được chỉ định (CHỈ ADMIN) -->
@@ -862,8 +885,8 @@ Huy, Công, 2"></textarea>
         <ol class="setup">
           <li><strong>Players:</strong> Danh sách cầu thủ (<code>A:C</code>) + 6 cột phí tự động (<code>D:I</code>).</li>
           <li><strong>Matches:</strong> Chi tiết các trận trong 6 tháng gần nhất (+ các trận chưa chốt).</li>
-          <li><strong>Tổng phí:</strong> Bảng tổng hợp công nợ đầy đủ (nợ cũ, tháng khác, tháng trước, tháng này, đã thu, còn nợ).</li>
-          <li><strong>Công nợ:</strong> Nợ chốt cũ (>6 tháng) + cột nhập tay <strong>Đã thu (đ)</strong> & <strong>Ghi chú</strong>.</li>
+          <li><strong>Tổng phí:</strong> Bảng tổng hợp đầy đủ tất cả cầu thủ.</li>
+          <li><strong>Công nợ:</strong> Nợ chốt cũ (>6 tháng) + cột <strong>Đã thu (đ)</strong> & <strong>Ghi chú</strong>.</li>
           <li><strong>Lưu trữ tháng:</strong> Nhật ký các tháng cũ đã được chuyển sang <em>Công nợ</em>.</li>
           <li><strong>Trận_YYYY-MM-DD:</strong> Tab đội hình riêng cho từng ngày (tự giữ tối đa 30 tab gần nhất).</li>
         </ol>
@@ -875,12 +898,12 @@ Huy, Công, 2"></textarea>
 <!-- LOGIN MODAL -->
 <div id="login-modal" class="modal-backdrop" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
-    <h3 id="login-title">Đăng nhập quản trị</h3>
-    <p class="sub">Dành cho Admin hoặc 1 người được chỉ định cập nhật. Người xem không cần đăng nhập.</p>
+    <h3 id="login-title">Đăng nhập</h3>
+    <p class="sub">Dành cho cầu thủ nội bộ (xem bảng tính phí), người cập nhật hoặc Admin.</p>
     <form id="login-form">
       <div class="field">
         <label for="login-user">Tên đăng nhập</label>
-        <input id="login-user" autocomplete="username" autocapitalize="none" required placeholder="admin">
+        <input id="login-user" autocomplete="username" autocapitalize="none" required placeholder="vd: cauthu">
       </div>
       <div class="field">
         <label for="login-pass">Mật khẩu</label>
@@ -898,7 +921,6 @@ Huy, Công, 2"></textarea>
   </div>
 </div>
 
-<div id="toast" class="toast" aria-live="polite"></div>
 <!-- PAYMENT MODAL (CHỈ ADMIN & EDITOR) -->
 <div id="pay-modal" class="modal-backdrop edit-only" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pay-title">
@@ -936,11 +958,12 @@ Huy, Công, 2"></textarea>
   </div>
 </div>
 
+<div id="toast" class="toast" aria-live="polite"></div>
+
 <script>
 const $ = id => document.getElementById(id);
 const P = ['Thủ', 'Công', 'Giữa'];
 const K = 'chia-doi-v2', HK = 'chia-doi-hist', FK = 'chia-doi-fees', CK = 'chia-doi-cfg', TK = 'chia-doi-auth', THK = 'chia-doi-theme';
-const FEE_PER_LOSS = 20000;
 
 const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwS2lM6lLHlNrgZTebmZxImgB1NyM9LjNaYwMMcubojKbNPZa5NiddFv_A1KWBLJ76C/exec';
 const DEFAULT_SHEET_ID = '1IVgzZBtN50WX-6OEgA7zRo2Gv0U1RjHTmBGkPqK7K6A';
@@ -949,11 +972,11 @@ const alias = {'thủ':0,'thủ môn':0,'tm':0,'hậu vệ':0,'hv':0,'công':1,'
 const pos = v => alias[String(v).trim().normalize('NFC').toLowerCase()] ?? 1;
 
 let list = [], team = new Map(), hist = [];
-let feeCache = null;
-let currentTeams = null; // [[đỏ], [xanh]]
+let feeCache = null, feesLoading = false;
+let currentTeams = null;
 let activeFilter = 'all';
 let API_URL = DEFAULT_API_URL, SHEET_ID = DEFAULT_SHEET_ID;
-let AUTH_TOKEN = '', currentUser = null, currentEditor = null;
+let AUTH_TOKEN = '', currentUser = null, currentEditor = null, currentViewer = null;
 let kqResetTimer = null, toastTimer = null;
 let lastWarnText = '';
 
@@ -978,7 +1001,6 @@ try {
   }
 } catch (e) {}
 try { hist = JSON.parse(localStorage.getItem(HK)) || []; } catch (e) {}
-try { feeCache = JSON.parse(localStorage.getItem(FK) || 'null'); } catch (e) {}
 try {
   const c = JSON.parse(localStorage.getItem(CK) || '{}');
   if (c.apiUrl) API_URL = String(c.apiUrl).trim();
@@ -990,12 +1012,24 @@ try {
   currentUser = a.user || null;
 } catch (e) {}
 
+// Chỉ nạp cache phí nếu có phiên đăng nhập; khách luôn sạch cache phí
+const isLoggedIn = () => !!(AUTH_TOKEN && currentUser && ['admin', 'editor', 'viewer'].includes(currentUser.role));
+const isViewer = () => !!(isLoggedIn() && currentUser.role === 'viewer');
+const canEdit = () => !!(isLoggedIn() && (currentUser.role === 'admin' || currentUser.role === 'editor'));
+const isAdmin = () => !!(isLoggedIn() && currentUser.role === 'admin');
+
+if (isLoggedIn()) {
+  try { feeCache = JSON.parse(localStorage.getItem(FK) || 'null'); } catch (e) {}
+} else {
+  try { localStorage.removeItem(FK); } catch (e) {}
+}
+
 // Helpers
 const save = () => { try { localStorage.setItem(K, JSON.stringify(list)); } catch (e) {} };
 const saveHist = () => { try { localStorage.setItem(HK, JSON.stringify(hist)); } catch (e) {} };
 const saveFeeCache = () => {
   try {
-    if (feeCache) localStorage.setItem(FK, JSON.stringify(feeCache));
+    if (feeCache && isLoggedIn()) localStorage.setItem(FK, JSON.stringify(feeCache));
     else localStorage.removeItem(FK);
   } catch (e) {}
 };
@@ -1022,8 +1056,6 @@ const fmtMonthShort = ym => {
   return m ? 'T' + m[2] : '';
 };
 const vnd = v => Number(v || 0).toLocaleString('vi-VN') + 'đ';
-const canEdit = () => !!(currentUser && (currentUser.role === 'admin' || currentUser.role === 'editor'));
-const isAdmin = () => !!(currentUser && currentUser.role === 'admin');
 
 function showToast(text, isErr = false) {
   const el = $('toast');
@@ -1044,8 +1076,7 @@ $('msg-close').onclick = () => msg('');
 function extractSheetId(raw) {
   const s = String(raw || '').trim();
   const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-  if (m) return m[1];
-  return s;
+  return m ? m[1] : s;
 }
 
 /* ===== THEME ===== */
@@ -1070,6 +1101,7 @@ $('theme-btn').onclick = () => {
 
 /* ===== TABS ===== */
 function switchTab(name) {
+  if (name === 'fees' && !isLoggedIn()) name = 'match';
   if (name === 'admin' && !canEdit()) name = 'match';
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.tab-panel').forEach(p => p.hidden = p.id !== 'tab-' + name);
@@ -1109,27 +1141,52 @@ function syncCfgInputs() {
 }
 
 /* ===== AUTH UI ===== */
-function renderEditorSummary() {
-  const el = $('cur-editor');
-  if (!el) return;
-  if (isAdmin() && currentEditor && currentEditor.username) {
-    el.textContent = (currentEditor.name || currentEditor.username) + ' (@' + currentEditor.username + ')';
-    if (!$('ed-user').value) $('ed-user').value = currentEditor.username;
-    if (!$('ed-name').value) $('ed-name').value = currentEditor.name || '';
-  } else {
-    el.textContent = 'Chưa thiết lập';
-    if (!isAdmin()) {
-      $('ed-user').value = '';
-      $('ed-name').value = '';
-      $('ed-pass').value = '';
+function clearSessionState() {
+  AUTH_TOKEN = '';
+  currentUser = null;
+  currentEditor = null;
+  currentViewer = null;
+  feeCache = null;
+  feesLoading = false;
+  saveAuth();
+  saveFeeCache();
+  applyAuthUI();
+}
+
+function renderAdminAccountSummaries() {
+  const edEl = $('cur-editor');
+  const vwEl = $('cur-viewer');
+  if (edEl) {
+    if (isAdmin() && currentEditor && currentEditor.username) {
+      edEl.textContent = (currentEditor.name || currentEditor.username) + ' (@' + currentEditor.username + ')';
+      if (!$('ed-user').value) $('ed-user').value = currentEditor.username;
+      if (!$('ed-name').value) $('ed-name').value = currentEditor.name || '';
+    } else {
+      edEl.textContent = 'Chưa thiết lập';
+      if (!isAdmin()) { $('ed-user').value = ''; $('ed-name').value = ''; $('ed-pass').value = ''; }
+    }
+  }
+  if (vwEl) {
+    if (isAdmin() && currentViewer && currentViewer.username) {
+      vwEl.textContent = (currentViewer.name || currentViewer.username) + ' (@' + currentViewer.username + ')';
+      if (!$('vw-user').value) $('vw-user').value = currentViewer.username;
+      if (!$('vw-name').value) $('vw-name').value = currentViewer.name || '';
+    } else {
+      vwEl.textContent = 'Chưa thiết lập';
+      if (!isAdmin()) { $('vw-user').value = ''; $('vw-name').value = ''; $('vw-pass').value = ''; }
     }
   }
 }
+
 function applyAuthUI() {
+  const loggedIn = isLoggedIn();
   const editable = canEdit();
+  const admin = isAdmin();
   const body = document.body;
-  body.classList.toggle('role-view', !editable);
-  body.classList.toggle('role-admin', isAdmin());
+
+  body.classList.toggle('role-auth', loggedIn);
+  body.classList.toggle('role-edit', editable);
+  body.classList.toggle('role-admin', admin);
 
   const heroSub = $('hero-sub');
   if (heroSub) {
@@ -1138,12 +1195,12 @@ function applyAuthUI() {
 
   const feeTitle = $('fee-title');
   if (feeTitle) {
-    feeTitle.textContent = editable ? 'Bảng tổng hợp công nợ (20.000đ/trận thua)' : 'Bảng tổng hợp';
+    feeTitle.textContent = editable ? 'Bảng tổng hợp công nợ (20.000đ/trận thua)' : 'Bảng tính phí';
   }
 
   const pill = $('role-pill');
   const btn = $('auth-btn');
-  if (isAdmin()) {
+  if (admin) {
     pill.textContent = '🛡 Admin';
     pill.className = 'role-pill is-admin';
     btn.textContent = 'Đăng xuất';
@@ -1153,17 +1210,30 @@ function applyAuthUI() {
     pill.className = 'role-pill is-editor';
     btn.textContent = 'Đăng xuất';
     $('acct-summary').textContent = 'Đang đăng nhập: ' + (currentUser.name || currentUser.username) + ' (@' + currentUser.username + ') — Quyền Người cập nhật.';
+  } else if (loggedIn) {
+    pill.textContent = '👀 ' + (currentUser.name || currentUser.username);
+    pill.className = 'role-pill is-viewer';
+    btn.textContent = 'Đăng xuất';
+    $('acct-summary').textContent = '—';
   } else {
     pill.textContent = '👁 Chỉ xem';
     pill.className = 'role-pill';
     btn.textContent = 'Đăng nhập';
     $('acct-summary').textContent = '—';
+  }
+
+  if (!editable) {
     $('my-old-pw').value = '';
     $('my-new-pw').value = '';
-    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
-    if (activeTab === 'admin') switchTab('match');
+    if (!$('pay-modal').hidden) closePayModal();
   }
-  renderEditorSummary();
+
+  const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+  if ((activeTab === 'fees' && !loggedIn) || (activeTab === 'admin' && !editable)) {
+    switchTab('match');
+  }
+
+  renderAdminAccountSummaries();
   syncCfgInputs();
   render();
   renderFeeFromHist();
@@ -1179,16 +1249,20 @@ function openLogin(errText = '') {
 function closeLogin() { $('login-modal').hidden = true; $('login-pass').value = ''; }
 
 $('auth-btn').onclick = async () => {
-  if (!canEdit()) { openLogin(); return; }
+  if (!isLoggedIn()) { openLogin(); return; }
   if (!confirm('Đăng xuất khỏi tài khoản hiện tại?')) return;
   try { await api('logout'); } catch (e) {}
-  AUTH_TOKEN = ''; currentUser = null; currentEditor = null;
-  saveAuth(); applyAuthUI();
-  showToast('Đã chuyển sang chế độ Chỉ xem.');
+  clearSessionState();
+  showToast('Đã đăng xuất và ẩn bảng tính phí.');
 };
 $('login-cancel').onclick = closeLogin;
 $('login-modal').onclick = e => { if (e.target === $('login-modal')) closeLogin(); };
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('login-modal').hidden) closeLogin(); });
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!$('login-modal').hidden) closeLogin();
+    if (!$('pay-modal').hidden) closePayModal();
+  }
+});
 $('toggle-pw').onclick = () => {
   const inp = $('login-pass');
   inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -1208,8 +1282,10 @@ $('login-form').onsubmit = async e => {
     saveAuth();
     closeLogin();
     applyAuthUI();
+    if (isViewer()) switchTab('fees');
     showToast('Xin chào ' + (currentUser.name || currentUser.username) + '!');
-    if (isAdmin()) refreshEditorInfo();
+    refreshFeesSilent();
+    if (isAdmin()) refreshAdminAccounts();
   } catch (err) {
     $('login-err').textContent = err.message;
     $('login-err').hidden = false;
@@ -1222,10 +1298,11 @@ $('login-form').onsubmit = async e => {
 /* ===== API ===== */
 async function api(action, data = {}) {
   if (!API_URL) throw new Error('Chưa có link Web App');
-  const noSheet = ['ping', 'login', 'me', 'logout', 'changePassword', 'getEditor', 'setEditor'];
+  const noSheet = ['ping', 'login', 'me', 'logout', 'changePassword', 'getEditor', 'setEditor', 'getViewer', 'setViewer'];
   if (!noSheet.includes(action) && !SHEET_ID) throw new Error('Chưa có link Google Sheet');
 
-  const isGet = ['ping', 'getPlayers', 'getMatch', 'listMatches', 'info', 'getFees'].includes(action);
+  // getFees chuyển sang POST để token nằm trong body, không lộ trên URL
+  const isGet = ['ping', 'getPlayers', 'getMatch', 'listMatches', 'info'].includes(action);
   let url = API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=' + encodeURIComponent(action);
   if (SHEET_ID && !noSheet.includes(action)) url += '&sheetId=' + encodeURIComponent(SHEET_ID);
   if (action === 'getMatch' && data.day) url += '&day=' + encodeURIComponent(data.day);
@@ -1244,8 +1321,7 @@ async function api(action, data = {}) {
   const j = await r.json();
   if (j && j.ok === false) {
     if (j.authError && action !== 'login') {
-      AUTH_TOKEN = ''; currentUser = null; currentEditor = null;
-      saveAuth(); applyAuthUI();
+      clearSessionState();
       if (action !== 'me') openLogin(j.error || 'Vui lòng đăng nhập lại.');
     }
     throw new Error(j.error || 'Lỗi server');
@@ -1253,25 +1329,29 @@ async function api(action, data = {}) {
   return j;
 }
 
-async function refreshEditorInfo() {
+async function refreshAdminAccounts() {
   if (!isAdmin()) return;
-  try {
-    const j = await api('getEditor');
-    currentEditor = j.editor || null;
-    renderEditorSummary();
-  } catch (e) {}
+  const [re, rv] = await Promise.allSettled([api('getEditor'), api('getViewer')]);
+  if (re.status === 'fulfilled') currentEditor = re.value.editor || null;
+  if (rv.status === 'fulfilled') currentViewer = rv.value.viewer || null;
+  renderAdminAccountSummaries();
 }
 
 async function refreshFeesSilent() {
-  if (!API_URL || !SHEET_ID) return;
+  if (!API_URL || !SHEET_ID || !isLoggedIn()) return;
+  feesLoading = true;
+  renderFeeFromHist();
   try {
     const rf = await api('getFees');
-    if (rf && rf.ok) {
+    if (rf && rf.ok && isLoggedIn()) {
       feeCache = rf;
       saveFeeCache();
-      renderFeeFromHist();
     }
   } catch (e) {}
+  finally {
+    feesLoading = false;
+    renderFeeFromHist();
+  }
 }
 
 /* ===== DATE & CONFIG EVENTS ===== */
@@ -1319,6 +1399,22 @@ $('btn-change-pw').onclick = async () => {
   } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
 };
 
+$('btn-set-viewer').onclick = async () => {
+  if (!isAdmin()) return;
+  const username = $('vw-user').value.trim().toLowerCase();
+  const displayName = $('vw-name').value.trim();
+  const password = $('vw-pass').value;
+  if (!username) return msg('Vui lòng nhập tên đăng nhập cho tài khoản xem chung.', 'err');
+  try {
+    const j = await api('setViewer', { username, displayName, password });
+    currentViewer = j.viewer;
+    $('vw-pass').value = '';
+    renderAdminAccountSummaries();
+    showToast('✓ Đã lưu tài khoản xem chung @' + j.viewer.username);
+    msg('✓ Tài khoản xem chung hiện tại: ' + j.viewer.name + ' (@' + j.viewer.username + ').', 'ok');
+  } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
+};
+
 $('btn-set-editor').onclick = async () => {
   if (!isAdmin()) return;
   const username = $('ed-user').value.trim().toLowerCase();
@@ -1329,7 +1425,7 @@ $('btn-set-editor').onclick = async () => {
     const j = await api('setEditor', { username, displayName, password });
     currentEditor = j.editor;
     $('ed-pass').value = '';
-    renderEditorSummary();
+    renderAdminAccountSummaries();
     showToast('✓ Đã lưu user @' + j.editor.username);
     msg('✓ User được chỉ định hiện tại: ' + j.editor.name + ' (@' + j.editor.username + ').', 'ok');
   } catch (e) { msg('Lỗi: ' + e.message, 'err'); }
@@ -1692,7 +1788,7 @@ function showTeams(teams, pick, warn) {
   cBtn.style.marginTop = '12px';
   cBtn.textContent = '📋 Sao chép đội hình gửi nhóm';
   cBtn.onclick = () => navigator.clipboard.writeText(copyText.trim())
-    .then(() => showToast('✓ Đã sao chép đội hình.'), () => { $('bulk').value = copyText.trim(); showToast('Đã xuất ra ô sao lưu.'); });
+    .then(() => showToast('✓ Đã sao chép đội hình.'), () => { if (editable) $('bulk').value = copyText.trim(); showToast('Không sao chép tự động được.', true); });
   out.append(cBtn);
 }
 
@@ -1707,7 +1803,6 @@ function ensureXLSX() {
     document.head.appendChild(s);
   });
 }
-
 function parseCsvLine(line, sep) {
   const out = [];
   let cur = '', inQ = false;
@@ -1717,16 +1812,12 @@ function parseCsvLine(line, sep) {
       if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
       else inQ = !inQ;
     } else if (ch === sep && !inQ) {
-      out.push(cur.trim());
-      cur = '';
-    } else {
-      cur += ch;
-    }
+      out.push(cur.trim()); cur = '';
+    } else cur += ch;
   }
   out.push(cur.trim());
   return out;
 }
-
 function loadRowsToPlayers(rows) {
   const was = new Map(list.map(p => [p.n, p.on])), next = [];
   rows.forEach((r, i) => {
@@ -1742,14 +1833,12 @@ function loadRowsToPlayers(rows) {
   msg('✓ Đã nhập ' + next.length + ' cầu thủ. Bấm "Đẩy lên Sheet" ở tab Cầu thủ để lưu.', 'ok');
   showToast('Đã nhập ' + next.length + ' cầu thủ.');
 }
-
 function loadExcel(data, type) {
   if (!window.XLSX) throw new Error('Chưa tải được thư viện đọc Excel');
   const wb = XLSX.read(data, { type });
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
   loadRowsToPlayers(rows);
 }
-
 $('file').onchange = async e => {
   if (!canEdit()) return;
   const f = e.target.files[0]; if (!f) return;
@@ -1758,8 +1847,7 @@ $('file').onchange = async e => {
       const txt = (await f.text()).replace(/^\uFEFF/, '');
       const lines = txt.split(/\r?\n/).filter(Boolean);
       const sep = (lines[0] || '').includes(';') ? ';' : ',';
-      const rows = lines.map(l => parseCsvLine(l, sep));
-      loadRowsToPlayers(rows);
+      loadRowsToPlayers(lines.map(l => parseCsvLine(l, sep)));
     } else {
       await ensureXLSX();
       loadExcel(await f.arrayBuffer(), 'array');
@@ -1783,7 +1871,6 @@ function saveLocalMatch(day, result, rows) {
   saveHist(); renderRecentDays();
   return true;
 }
-
 function buildRows(result = '') {
   if (currentTeams && (currentTeams[0].length || currentTeams[1].length)) {
     const res = [];
@@ -1795,7 +1882,6 @@ function buildRows(result = '') {
   if (loc?.rows?.length) return loc.rows.map(r => { const x = [...r]; if (result) x[4] = result; return x; });
   return null;
 }
-
 async function persistMatch(day, result, rows) {
   if (!API_URL || !SHEET_ID) {
     saveLocalMatch(day, result, rows);
@@ -1853,7 +1939,6 @@ document.querySelectorAll('[data-kq]').forEach(btn => btn.onclick = async () => 
     const r = await persistMatch(day, kq, rows);
     renderMatchBanner(kq);
     if (r.sheet) await refreshFeesSilent();
-    else renderFeeFromHist();
     msg(r.sheet ? buildSaveSummaryMsg('✓ Đã chốt ' + kq + ' ngày', day, r.data) : '✓ Đã chốt ' + fmtDay(day) + ': ' + kq + ' (local)', 'ok');
     showToast('✓ Đã chốt: ' + kq);
   } catch (e) {
@@ -1937,28 +2022,23 @@ async function viewMatchByDay(day, forceSheet = false) {
 
 $('view').onclick = () => viewMatchByDay($('day').value, false);
 
-/* ===== FEES (6-MONTH LEDGER + OLD DEBT + PAID) ===== */
-function calcFee() {
-  const owe = new Map();
-  let games = 0;
-  hist.forEach(h => {
-    if (!h.result || h.result === 'Hòa') return;
-    games++;
-    const lose = h.result === 'Đỏ thắng' ? 'Xanh' : h.result === 'Xanh thắng' ? 'Đỏ' : '';
-    if (!lose) return;
-    (h.rows || []).forEach(r => {
-      const n = String(r[0] || '').trim().normalize('NFC');
-      if (n && r[3] === lose) owe.set(n, (owe.get(n) || 0) + 1);
-    });
-  });
-  return { owe, games };
-}
-
+/* ===== FEES (CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP) ===== */
 function renderFeeFromHist() {
   const box = $('money');
   const noteEl = $('fee-note');
-  const editable = canEdit();
+  if (!box) return;
   box.textContent = '';
+
+  if (!isLoggedIn()) {
+    $('fee-due').textContent = '0đ';
+    $('fee-incurred').textContent = '0đ';
+    $('fee-paid').textContent = '0đ';
+    $('fee-games').textContent = '0';
+    if (noteEl) { noteEl.textContent = ''; noteEl.hidden = true; }
+    return;
+  }
+
+  const editable = canEdit();
 
   if (feeCache && Array.isArray(feeCache.items)) {
     const pFull = fmtMonth(feeCache.prevMonth) || 'Tháng trước';
@@ -1978,7 +2058,7 @@ function renderFeeFromHist() {
         noteEl.textContent =
           'Cột "Cũ/khác" gồm nợ chốt (>6T) + các tháng trong 6 tháng' + midNote +
           '. So sánh ' + pShort + ' (' + pFull + ') và ' + cShort + ' (' + cFull +
-          '). Để gạch nợ, nhập số tiền vào cột "Đã thu (đ)" tại tab Công nợ trên Google Sheet.';
+          '). Bấm "+ Thu" / "Sửa" để gạch nợ (đồng bộ về tab Công nợ, Tổng phí và Players).';
       } else {
         noteEl.textContent = '';
         noteEl.hidden = true;
@@ -1986,7 +2066,7 @@ function renderFeeFromHist() {
     }
 
     if (!feeCache.items.length) {
-      box.innerHTML = '<div class="empty-state"><div class="big-ico">📊</div>Chưa có dữ liệu tổng hợp.</div>';
+      box.innerHTML = '<div class="empty-state"><div class="big-ico">📊</div>Chưa có dữ liệu cầu thủ trong bảng phí.</div>';
       return;
     }
 
@@ -2018,7 +2098,7 @@ function renderFeeFromHist() {
     });
     thead.append(hRow);
     tbl.append(thead);
-    
+
     const tbody = document.createElement('tbody');
     const copyLines = [];
 
@@ -2075,17 +2155,16 @@ function renderFeeFromHist() {
         mkNum(due, due > 0 ? 'var(--red)' : 'var(--pitch)')
       );
       if (editable) {
-       const tdAct = document.createElement('td');
-       tdAct.className = 'num';
-       const actBtn = document.createElement('button');
-       actBtn.type = 'button';
-       actBtn.className = 'btn btn-sm ' + (due > 0 ? 'btn-primary' : '');
-       actBtn.textContent = due > 0 ? '+ Thu' : 'Sửa';
-       actBtn.onclick = () => openPayModal(x);
-       tdAct.append(actBtn);
-       tr.append(tdAct);
+        const tdAct = document.createElement('td');
+        tdAct.className = 'num';
+        const actBtn = document.createElement('button');
+        actBtn.type = 'button';
+        actBtn.className = 'btn btn-sm ' + (due > 0 ? 'btn-primary' : '');
+        actBtn.textContent = due > 0 ? '+ Thu' : 'Sửa';
+        actBtn.onclick = () => openPayModal(x);
+        tdAct.append(actBtn);
+        tr.append(tdAct);
       }
-
       tbody.append(tr);
     });
     tbl.append(tbody);
@@ -2119,98 +2198,26 @@ function renderFeeFromHist() {
     );
     const headerTxt = editable
       ? '📊 Công nợ bóng đá (' + pShort + ' + ' + cShort + ' + nợ cũ)\n'
-      : '📊 Tổng hợp (' + pShort + ' + ' + cShort + ')\n';
+      : '📊 Bảng tính phí (' + pShort + ' + ' + cShort + ')\n';
     const text = headerTxt + copyLines.join('\n');
     const cBtn = document.createElement('button');
     cBtn.type = 'button';
     cBtn.className = 'btn btn-primary btn-block';
     cBtn.style.marginTop = '12px';
-    cBtn.textContent = editable ? '📋 Sao chép bảng công nợ gửi nhóm' : '📋 Sao chép bảng tổng hợp';
+    cBtn.textContent = editable ? '📋 Sao chép bảng công nợ gửi nhóm' : '📋 Sao chép bảng tính phí';
     cBtn.onclick = () => navigator.clipboard.writeText(text)
-      .then(() => showToast('✓ Đã sao chép bảng tổng hợp.'), () => { if (editable) $('bulk').value = text; showToast('Không sao chép tự động được.', true); });
+      .then(() => showToast('✓ Đã sao chép bảng tính phí.'), () => { if (editable) $('bulk').value = text; showToast('Không sao chép tự động được.', true); });
     box.append(cBtn);
     return;
   }
 
-  // Fallback local nếu chưa lấy được action=getFees
-  if (noteEl) {
-    noteEl.textContent = '';
-    noteEl.hidden = true;
-  }
-  const { owe, games } = calcFee();
-  $('fee-games').textContent = games;
-  $('fee-paid').textContent = '0đ';
-  if (!games) {
-    $('fee-due').textContent = '0đ';
-    $('fee-incurred').textContent = '0đ';
-    box.innerHTML = '<div class="empty-state"><div class="big-ico">📊</div>Chưa có dữ liệu. Bấm <strong>Cập nhật từ Sheet</strong> để đồng bộ.</div>';
-    return;
-  }
-  const sorted = [...owe].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'vi'));
-  let total = 0;
-  sorted.forEach(([, c]) => total += c * FEE_PER_LOSS);
-  $('fee-due').textContent = vnd(total);
-  $('fee-incurred').textContent = vnd(total);
-  const note = document.createElement('p');
-  note.className = 'muted';
-  note.textContent = editable
-    ? 'Đang hiển thị tạm từ lịch sử local. Bấm "Cập nhật từ Sheet" để xem đủ nợ cũ (>6T) & đã thu.'
-    : 'Đang hiển thị dữ liệu tạm. Bấm "Cập nhật từ Sheet" để đồng bộ.';
-  box.append(note);
+  if (noteEl) { noteEl.textContent = ''; noteEl.hidden = true; }
+  box.innerHTML = feesLoading
+    ? '<div class="empty-state"><div class="big-ico">⏳</div>Đang tải bảng tính phí từ Sheet…</div>'
+    : '<div class="empty-state"><div class="big-ico">📊</div>Chưa tải được dữ liệu. Bấm <strong>Cập nhật từ Sheet</strong>.</div>';
 }
 
-async function syncAllFromSheet(silent = false) {
-  if (!API_URL || !SHEET_ID) return;
-  if (!silent) msg('Đang đồng bộ dữ liệu mới nhất từ Google Sheet…');
-  const [rp, rm, rf] = await Promise.allSettled([api('getPlayers'), api('listMatches'), api('getFees')]);
-  let errCount = 0;
-
-  if (rp.status === 'fulfilled' && rp.value.players?.length) {
-    const was = new Map(list.map(p => [p.n, p.on]));
-    list = rp.value.players.map(x => ({ n: x.n, p: pos(x.p), t: x.t > 1 ? 2 : 1, on: was.get(x.n) ?? true }));
-    save(); render();
-  } else if (rp.status === 'rejected') errCount++;
-
-  if (rm.status === 'fulfilled' && Array.isArray(rm.value.matches)) {
-    hist = rm.value.matches.map(m => ({ day: m.day, result: m.result || '', rows: m.rows || [], savedAt: Date.now() }));
-    hist.sort((a, b) => b.day.localeCompare(a.day));
-    saveHist();
-    renderRecentDays();
-    if (!currentTeams) {
-      const chosen = getLocal($('day').value) || hist[0];
-      if (chosen?.rows?.length) {
-        $('day').value = chosen.day;
-        syncDayLabel();
-        applyRows(chosen.rows, chosen.result, false);
-        renderRecentDays();
-      }
-    }
-  } else if (rm.status === 'rejected') errCount++;
-
-  if (rf.status === 'fulfilled' && rf.value?.ok) {
-    feeCache = rf.value;
-    saveFeeCache();
-  } else if (rf.status === 'rejected') errCount++;
-
-  renderFeeFromHist();
-
-  if (!silent) {
-    if (errCount === 3) msg('Không đồng bộ được với Sheet.', 'err');
-    else msg('✓ Đã đồng bộ dữ liệu mới nhất từ Sheet.', 'ok');
-  }
-}
-
-$('refresh-all').onclick = () => syncAllFromSheet(false);
-$('fee').onclick = () => syncAllFromSheet(false);
-$('clear-hist').onclick = () => {
-  if (!canEdit()) return;
-  if (!confirm('Xóa bộ nhớ tạm local (lịch sử + cache công nợ)? Dữ liệu trên Google Sheet không bị xóa.')) return;
-  hist = []; feeCache = null;
-  saveHist(); saveFeeCache();
-  renderRecentDays(); renderFeeFromHist();
-  showToast('Đã xóa bộ nhớ tạm local.');
-};
-/* ===== PAYMENT MODAL ===== */
+/* ===== PAYMENT MODAL (CHỈ ADMIN & EDITOR) ===== */
 let payTarget = null;
 function syncPayModeUI() {
   const mode = $('pay-mode').value;
@@ -2242,14 +2249,13 @@ function closePayModal() {
 $('pay-mode').onchange = syncPayModeUI;
 $('pay-cancel').onclick = closePayModal;
 $('pay-modal').onclick = e => { if (e.target === $('pay-modal')) closePayModal(); };
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pay-modal').hidden) closePayModal(); });
 document.querySelectorAll('#pay-modal [data-amt]').forEach(ch => {
   ch.onclick = () => { $('pay-amt').value = ch.dataset.amt; };
 });
 
 $('pay-form').onsubmit = async e => {
   e.preventDefault();
-  if (!payTarget) return;
+  if (!payTarget || !canEdit()) return;
   const mode = $('pay-mode').value;
   const amount = Number($('pay-amt').value || 0);
   const note = $('pay-note').value.trim();
@@ -2287,17 +2293,82 @@ $('pay-form').onsubmit = async e => {
   }
 };
 
+/* ===== SYNC ===== */
+async function syncAllFromSheet(silent = false) {
+  if (!API_URL || !SHEET_ID) return;
+  if (!silent) msg('Đang đồng bộ dữ liệu mới nhất từ Google Sheet…');
+
+  const wantFees = isLoggedIn();
+  if (wantFees) { feesLoading = true; renderFeeFromHist(); }
+
+  const calls = [api('getPlayers'), api('listMatches')];
+  if (wantFees) calls.push(api('getFees'));
+  const results = await Promise.allSettled(calls);
+  const rp = results[0], rm = results[1], rf = wantFees ? results[2] : null;
+  let errCount = 0;
+
+  if (rp.status === 'fulfilled' && rp.value.players?.length) {
+    const was = new Map(list.map(p => [p.n, p.on]));
+    list = rp.value.players.map(x => ({ n: x.n, p: pos(x.p), t: x.t > 1 ? 2 : 1, on: was.get(x.n) ?? true }));
+    save(); render();
+  } else if (rp.status === 'rejected') errCount++;
+
+  if (rm.status === 'fulfilled' && Array.isArray(rm.value.matches)) {
+    hist = rm.value.matches.map(m => ({ day: m.day, result: m.result || '', rows: m.rows || [], savedAt: Date.now() }));
+    hist.sort((a, b) => b.day.localeCompare(a.day));
+    saveHist();
+    renderRecentDays();
+    if (!currentTeams) {
+      const chosen = getLocal($('day').value) || hist[0];
+      if (chosen?.rows?.length) {
+        $('day').value = chosen.day;
+        syncDayLabel();
+        applyRows(chosen.rows, chosen.result, false);
+        renderRecentDays();
+      }
+    }
+  } else if (rm.status === 'rejected') errCount++;
+
+  if (wantFees) {
+    feesLoading = false;
+    if (rf && rf.status === 'fulfilled' && rf.value?.ok && isLoggedIn()) {
+      feeCache = rf.value;
+      saveFeeCache();
+    } else if (rf && rf.status === 'rejected') errCount++;
+  }
+
+  renderFeeFromHist();
+
+  if (!silent) {
+    if (errCount === calls.length) msg('Không đồng bộ được với Sheet.', 'err');
+    else msg('✓ Đã đồng bộ dữ liệu mới nhất từ Sheet.', 'ok');
+  }
+}
+
+$('refresh-all').onclick = () => syncAllFromSheet(false);
+$('fee').onclick = () => syncAllFromSheet(false);
+$('clear-hist').onclick = () => {
+  if (!canEdit()) return;
+  if (!confirm('Xóa bộ nhớ tạm local (lịch sử + cache công nợ)? Dữ liệu trên Google Sheet không bị xóa.')) return;
+  hist = []; feeCache = null;
+  saveHist(); saveFeeCache();
+  renderRecentDays(); renderFeeFromHist();
+  showToast('Đã xóa bộ nhớ tạm local.');
+};
+
 /* ===== INIT ===== */
 (async function init() {
   applyAuthUI();
   renderRecentDays();
   if (!currentTeams) showTeams(null, null, '');
 
+  // Xác thực lại phiên đăng nhập trước khi đồng bộ để tránh lộ/gọi getFees khi token đã hết hạn
   if (AUTH_TOKEN && API_URL) {
     try {
       const j = await api('me');
       currentUser = j.user;
       currentEditor = j.editor || null;
+      currentViewer = j.viewer || null;
       saveAuth();
       applyAuthUI();
     } catch (e) {}
