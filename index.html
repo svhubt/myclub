@@ -899,6 +899,42 @@ Huy, Công, 2"></textarea>
 </div>
 
 <div id="toast" class="toast" aria-live="polite"></div>
+<!-- PAYMENT MODAL (CHỈ ADMIN & EDITOR) -->
+<div id="pay-modal" class="modal-backdrop edit-only" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+    <h3 id="pay-title">Cập nhật đóng phí</h3>
+    <p class="sub" id="pay-summary">—</p>
+    <form id="pay-form">
+      <div class="field">
+        <label for="pay-mode">Hình thức</label>
+        <select id="pay-mode">
+          <option value="add" selected>Cộng thêm tiền vừa đóng</option>
+          <option value="payAll">Đóng đủ toàn bộ số còn nợ</option>
+          <option value="set">Đặt lại tổng "Đã thu" (dùng khi sửa nhầm)</option>
+        </select>
+      </div>
+      <div class="field" id="pay-amt-wrap">
+        <label for="pay-amt">Số tiền (đ)</label>
+        <input id="pay-amt" type="number" min="0" step="1000" inputmode="numeric" placeholder="vd: 20000">
+        <div class="chips" style="margin-top:6px">
+          <button type="button" class="chip" data-amt="20000">20k</button>
+          <button type="button" class="chip" data-amt="40000">40k</button>
+          <button type="button" class="chip" data-amt="60000">60k</button>
+          <button type="button" class="chip" data-amt="100000">100k</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pay-note">Ghi chú <small class="muted">(tùy chọn)</small></label>
+        <input id="pay-note" placeholder="vd: CK / Tiền mặt">
+      </div>
+      <div id="pay-err" class="err-text" hidden></div>
+      <div class="row" style="margin-top:14px">
+        <button type="submit" class="btn btn-primary grow" id="pay-submit">Lưu cập nhật</button>
+        <button type="button" class="btn" id="pay-cancel">Đóng</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -1964,7 +2000,7 @@ function renderFeeFromHist() {
 
     const thead = document.createElement('thead');
     const hRow = document.createElement('tr');
-    [
+    const headers = [
       { label: '#', cls: '' },
       { label: 'Cầu thủ', cls: '' },
       { label: 'Cũ/khác', cls: 'num' },
@@ -1972,7 +2008,9 @@ function renderFeeFromHist() {
       { label: cShort, cls: 'num' },
       { label: 'Đã thu', cls: 'num' },
       { label: 'Còn nợ', cls: 'num' }
-    ].forEach(col => {
+    ];
+    if (editable) headers.push({ label: 'Thu phí', cls: 'num' });
+    headers.forEach(col => {
       const th = document.createElement('th');
       if (col.cls) th.className = col.cls;
       th.textContent = col.label;
@@ -1980,7 +2018,7 @@ function renderFeeFromHist() {
     });
     thead.append(hRow);
     tbl.append(thead);
-
+    
     const tbody = document.createElement('tbody');
     const copyLines = [];
 
@@ -2036,6 +2074,18 @@ function renderFeeFromHist() {
         mkNum(paid, 'var(--teal)'),
         mkNum(due, due > 0 ? 'var(--red)' : 'var(--pitch)')
       );
+      if (editable) {
+       const tdAct = document.createElement('td');
+       tdAct.className = 'num';
+       const actBtn = document.createElement('button');
+       actBtn.type = 'button';
+       actBtn.className = 'btn btn-sm ' + (due > 0 ? 'btn-primary' : '');
+       actBtn.textContent = due > 0 ? '+ Thu' : 'Sửa';
+       actBtn.onclick = () => openPayModal(x);
+       tdAct.append(actBtn);
+       tr.append(tdAct);
+      }
+
       tbody.append(tr);
     });
     tbl.append(tbody);
@@ -2054,6 +2104,7 @@ function renderFeeFromHist() {
       mkNum(feeCache.totalPaid || 0, 'var(--teal)'),
       mkNum(feeCache.totalDue || 0, 'var(--red)')
     );
+    if (editable) fRow.append(document.createElement('td'));
     tfoot.append(fRow);
     tbl.append(tfoot);
 
@@ -2158,6 +2209,82 @@ $('clear-hist').onclick = () => {
   saveHist(); saveFeeCache();
   renderRecentDays(); renderFeeFromHist();
   showToast('Đã xóa bộ nhớ tạm local.');
+};
+/* ===== PAYMENT MODAL ===== */
+let payTarget = null;
+function syncPayModeUI() {
+  const mode = $('pay-mode').value;
+  $('pay-amt-wrap').hidden = (mode === 'payAll');
+  if (mode === 'payAll') $('pay-amt').value = '';
+}
+function openPayModal(rec) {
+  if (!canEdit()) return openLogin();
+  payTarget = rec;
+  const due = Number(rec.due) || 0;
+  $('pay-title').textContent = 'Cập nhật phí: ' + rec.name;
+  $('pay-summary').textContent =
+    'Phát sinh: ' + vnd(rec.total || 0) +
+    ' • Đã thu: ' + vnd(rec.paid || 0) +
+    ' • Còn nợ: ' + vnd(due);
+  $('pay-mode').value = due > 0 ? 'add' : 'set';
+  $('pay-amt').value = due > 0 ? '20000' : String(Number(rec.paid) || 0);
+  $('pay-note').value = '';
+  $('pay-err').hidden = true;
+  syncPayModeUI();
+  $('pay-modal').hidden = false;
+  if (due > 0) setTimeout(() => $('pay-amt').focus(), 40);
+}
+function closePayModal() {
+  $('pay-modal').hidden = true;
+  payTarget = null;
+}
+
+$('pay-mode').onchange = syncPayModeUI;
+$('pay-cancel').onclick = closePayModal;
+$('pay-modal').onclick = e => { if (e.target === $('pay-modal')) closePayModal(); };
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pay-modal').hidden) closePayModal(); });
+document.querySelectorAll('#pay-modal [data-amt]').forEach(ch => {
+  ch.onclick = () => { $('pay-amt').value = ch.dataset.amt; };
+});
+
+$('pay-form').onsubmit = async e => {
+  e.preventDefault();
+  if (!payTarget) return;
+  const mode = $('pay-mode').value;
+  const amount = Number($('pay-amt').value || 0);
+  const note = $('pay-note').value.trim();
+
+  if (mode === 'add' && (!isFinite(amount) || amount <= 0)) {
+    $('pay-err').textContent = 'Nhập số tiền thu thêm lớn hơn 0.';
+    $('pay-err').hidden = false;
+    return;
+  }
+  if (mode === 'set' && (!isFinite(amount) || amount < 0)) {
+    $('pay-err').textContent = 'Số tiền đặt lại phải >= 0.';
+    $('pay-err').hidden = false;
+    return;
+  }
+
+  $('pay-submit').disabled = true;
+  $('pay-submit').textContent = 'Đang lưu…';
+  $('pay-err').hidden = true;
+  try {
+    const res = await api('updatePayment', { name: payTarget.name, mode, amount, note });
+    if (res.fees) {
+      feeCache = Object.assign({ ok: true }, res.fees);
+      saveFeeCache();
+      renderFeeFromHist();
+    }
+    const doneName = payTarget.name;
+    closePayModal();
+    showToast('✓ Đã cập nhật đóng phí cho ' + doneName);
+  } catch (err) {
+    $('pay-err').textContent = err.message;
+    $('pay-err').hidden = false;
+  } finally {
+    $('pay-submit').disabled = false;
+    $('pay-submit').textContent = 'Lưu cập nhật';
+  }
 };
 
 /* ===== INIT ===== */
