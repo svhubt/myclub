@@ -1,0 +1,26 @@
+{
+  "name": "Chia đội bóng",
+  "short_name": "Chia đội",
+  "description": "Chia đội cân bằng, chốt kết quả, tính phí thua 20k. Đồng bộ Google Sheet.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef4ee",
+  "theme_color": "#1c7a43",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

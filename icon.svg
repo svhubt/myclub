@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#1c7a43"/>
+  <circle cx="256" cy="256" r="140" fill="none" stroke="#fff" stroke-width="28"/>
+  <path d="M256 116 L256 396 M116 256 L396 256" stroke="#fff" stroke-width="18" stroke-linecap="round" opacity="0.35"/>
+  <path d="M180 180 Q256 220 332 180 Q300 256 332 332 Q256 300 180 332 Q212 256 180 180Z" fill="#fff" opacity="0.95"/>
+  <text x="256" y="280" text-anchor="middle" font-size="120" fill="#1c7a43">⚽</text>
+</svg>
